@@ -12,7 +12,9 @@ import java.awt.geom.RoundRectangle2D;
 /**
  * Botón redondo con un icono de engranaje, para abrir las opciones.
  */
-public class BotonEngranaje extends JButton {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class BotonEngranaje extends JButton {
 
     private static final int TAMANO = 38;
     private static final int DIENTES = 8;

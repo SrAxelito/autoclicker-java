@@ -9,7 +9,9 @@ import java.awt.*;
 /**
  * JLabel que toma su color del tema activo, así cambia solo al cambiar de tema.
  */
-public class Etiqueta extends JLabel {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class Etiqueta extends JLabel {
 
     public enum Rol { TEXTO, SUAVE }
 

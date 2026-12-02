@@ -11,7 +11,9 @@ import java.awt.geom.RoundRectangle2D;
  * Tarjeta blanca con esquinas redondeadas y un título pequeño arriba.
  * El contenido se agrega con {@link #getContenido()}.
  */
-public class PanelTarjeta extends JPanel {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class PanelTarjeta extends JPanel {
 
     private final JPanel contenido = new JPanel(new BorderLayout(0, 8));
 

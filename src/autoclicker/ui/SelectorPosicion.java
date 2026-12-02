@@ -21,21 +21,22 @@ import java.awt.PointerInfo;
  * Se lee con MouseInfo, que usa las mismas coordenadas que Robot (también con
  * la escala de pantalla de Windows y con varios monitores).
  */
-class SelectorPosicion extends JPanel {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+final class SelectorPosicion extends JPanel {
 
-    private static final long serialVersionUID = 1L;
     private static final int SEGUNDOS_PARA_ELEGIR = 3;
 
     private final ControlSegmentado<Boolean> modo =
             new ControlSegmentado<>(new Boolean[]{false, true}, new String[]{"Cursor", "Punto fijo"});
     private final Etiqueta punto = new Etiqueta("", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f));
     private final BotonModerno elegirBtn = new BotonModerno("Elegir punto", BotonModerno.Variante.SECUNDARIO);
-    private final transient Timer cuentaRegresiva;
+    private final Timer cuentaRegresiva;
 
     /** Último punto elegido; se recuerda aunque ahora se use el cursor. */
-    private transient Posicion ultimo;
+    private Posicion ultimo;
     private int segundosRestantes;
-    private transient Runnable alCambiar = () -> { };
+    private Runnable alCambiar = () -> { };
 
     SelectorPosicion() {
         super(new BorderLayout(0, 8));

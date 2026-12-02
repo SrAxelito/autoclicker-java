@@ -19,7 +19,9 @@ import java.awt.event.KeyEvent;
  * Permite cambiar el tema y, si el sistema tiene bandeja, elegir si al
  * minimizar la ventana se esconde en ella.
  */
-public class DialogoOpciones extends JDialog {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class DialogoOpciones extends JDialog {
 
     private static final int ANCHO_MINIMO = 380;
 

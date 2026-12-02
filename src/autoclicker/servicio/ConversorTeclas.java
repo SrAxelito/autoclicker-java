@@ -9,7 +9,9 @@ import java.awt.event.KeyEvent;
  * Pasa de código nativo de JNativeHook a código de tecla de Java (AWT/Robot)
  * reutilizando la tabla interna de {@link SwingKeyAdapter}.
  */
-public class ConversorTeclas extends SwingKeyAdapter {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class ConversorTeclas extends SwingKeyAdapter {
 
     private static final ConversorTeclas INSTANCIA = new ConversorTeclas();
 

@@ -12,7 +12,9 @@ import java.awt.geom.RoundRectangle2D;
  * Barra de estado con un punto de color: gris cuando está quieto, verde
  * cuando está trabajando y rojo cuando está grabando, con una pequeña animación.
  */
-public class IndicadorEstado extends JComponent {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class IndicadorEstado extends JComponent {
 
     public enum Tono { INACTIVO, ACTIVO, GRABANDO }
 

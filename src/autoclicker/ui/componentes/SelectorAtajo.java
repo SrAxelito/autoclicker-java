@@ -12,7 +12,9 @@ import java.awt.geom.RoundRectangle2D;
  * Muestra el atajo actual como una tecla. Al hacer clic entra en modo
  * captura y espera a que el usuario presione la tecla nueva.
  */
-public class SelectorAtajo extends JComponent {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class SelectorAtajo extends JComponent {
 
     private static final int DURACION_AVISO_MS = 2000;
 

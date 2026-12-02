@@ -23,7 +23,9 @@ import java.util.List;
  * Ventana principal: encabezado, pestañas para cambiar de modo y el
  * contenido del modo elegido.
  */
-public class VentanaPrincipal extends JFrame {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class VentanaPrincipal extends JFrame {
 
     private static final int ANCHO_MINIMO = 550;
     /** Lo más baja que se puede dejar la ventana: caben el encabezado, el pie y un poco de las opciones. */

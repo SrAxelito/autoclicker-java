@@ -22,7 +22,9 @@ import java.awt.geom.RoundRectangle2D;
  * derecha una barra fina con los colores del tema. Nunca se desplaza en
  * horizontal: el contenido siempre ocupa el ancho disponible.
  */
-public class PanelDesplazable extends JScrollPane {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class PanelDesplazable extends JScrollPane {
 
     private static final int ANCHO_BARRA = 8;
     private static final int SEPARACION_BARRA = 6;   // espacio entre el contenido y la barra

@@ -18,7 +18,9 @@ import java.awt.geom.RoundRectangle2D;
  * Campo numérico con botones − y + a los lados y una unidad (ms, s...).
  * Reemplaza al JSpinner con un aspecto más limpio.
  */
-public class CampoNumerico extends JPanel {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class CampoNumerico extends JPanel {
 
     private final int minimo;
     private final int maximo;
