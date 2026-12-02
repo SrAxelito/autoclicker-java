@@ -119,6 +119,8 @@ chmod +x construir.sh
 ./construir.sh [version]      # Ejemplo: ./construir.sh 1.8.0
 ```
 
+> **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla). Al publicar una etiqueta `vX.Y.Z`, GitHub Actions usa la de la etiqueta.
+
 > **Resultado:** Los artefactos generados se sitúan en el directorio `dist/` (comprimidos listos para distribución) y en `build/salida/` (aplicación desempaquetada para validación inmediata).
 
 ### Ejecución de Pruebas Automatizadas:
@@ -131,6 +133,8 @@ probar.bat
 chmod +x probar.sh
 ./probar.sh
 ```
+
+> Los scripts compilan con `-Xlint:all -Werror`: cualquier advertencia nueva de `javac` hace fallar las pruebas (y la integración continua).
 
 > El script descarga de forma transparente y bajo demanda la consola independiente de **JUnit 5** (`junit-platform-console-standalone`) en `lib/pruebas/`, ejecuta la suite completa en modo *headless* y muestra el árbol de resultados con codificación visual en la terminal.
 

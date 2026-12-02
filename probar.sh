@@ -20,11 +20,11 @@ fi
 echo "Compilando el programa..."
 rm -rf build/pruebas
 mkdir -p build/pruebas/app build/pruebas/tests
-javac --release 21 -encoding UTF-8 -cp "$JNH" -d build/pruebas/app -sourcepath src src/autoclicker/Main.java
+javac -Xlint:all -Werror --release 21 -encoding UTF-8 -cp "$JNH" -d build/pruebas/app -sourcepath src src/autoclicker/Main.java
 
 # Si agregas pruebas en un paquete nuevo, añade aquí su carpeta.
 echo "Compilando las pruebas..."
-javac --release 21 -encoding UTF-8 -cp "build/pruebas/app:$JNH:$JUNIT" -d build/pruebas/tests \
+javac -Xlint:all -Werror --release 21 -encoding UTF-8 -cp "build/pruebas/app:$JNH:$JUNIT" -d build/pruebas/tests \
     test/autoclicker/modelo/*.java test/autoclicker/persistencia/*.java test/autoclicker/servicio/*.java
 
 # headless: las pruebas no abren ventanas ni mueven el mouse, así corren en cualquier máquina.
