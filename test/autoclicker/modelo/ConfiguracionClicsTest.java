@@ -64,4 +64,21 @@ class ConfiguracionClicsTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false, -2));
     }
+
+    @Test
+    void sinPosicionLosClicsVanAlCursor() {
+        ConfiguracionClics config = new ConfiguracionClics(100, 0, 3, BotonMouse.IZQUIERDO, false);
+        assertFalse(config.usaPosicionFija());
+        assertEquals(null, config.posicion());
+    }
+
+    @Test
+    void conPosicionUsaElPuntoFijoYConservaLoDemas() {
+        ConfiguracionClics base = new ConfiguracionClics(250, 40, 2, BotonMouse.DERECHO, true, 1);
+        ConfiguracionClics fija = base.conPosicion(new Posicion(-1280, 300));
+
+        assertTrue(fija.usaPosicionFija());
+        assertEquals(new Posicion(-1280, 300), fija.posicion());
+        assertEquals(base, fija.conPosicion(null));
+    }
 }

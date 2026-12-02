@@ -4,6 +4,7 @@ import autoclicker.modelo.Atajo;
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
+import autoclicker.modelo.Posicion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -317,5 +318,41 @@ class PreferenciasRepositoryTest {
 
         assertEquals(0, repositorio.cargarConfiguracionClics(PREDETERMINADA).monitor());
         assertEquals(1, repositorio.cargarConfiguracionTecleo(PREDETERMINADA_TECLEO).monitor());
+    }
+
+    @Test
+    void elPuntoFijoDeLosClicsSeGuardaYSeRecupera() {
+        ConfiguracionClics guardada = new ConfiguracionClics(250, 40, 0, BotonMouse.DERECHO, false)
+                .conPosicion(new Posicion(-1920, 540));
+
+        repositorio.guardarConfiguracionClics(guardada);
+
+        assertEquals(guardada, repositorio.cargarConfiguracionClics(PREDETERMINADA));
+        assertEquals(Optional.of(new Posicion(-1920, 540)), repositorio.cargarUltimaPosicion());
+    }
+
+    @Test
+    void alVolverAlCursorSeRecuerdaElUltimoPuntoFijo() {
+        ConfiguracionClics base = new ConfiguracionClics(250, 40, 0, BotonMouse.DERECHO, false);
+        repositorio.guardarConfiguracionClics(base.conPosicion(new Posicion(100, 200)));
+
+        repositorio.guardarConfiguracionClics(base);
+
+        assertEquals(base, repositorio.cargarConfiguracionClics(PREDETERMINADA));
+        assertEquals(Optional.of(new Posicion(100, 200)), repositorio.cargarUltimaPosicion());
+    }
+
+    @Test
+    void sinPuntoGuardadoNoHayUltimaPosicion() {
+        assertEquals(Optional.empty(), repositorio.cargarUltimaPosicion());
+        nodo.putBoolean("clics.posicionFija", true);
+        assertEquals(PREDETERMINADA, repositorio.cargarConfiguracionClics(PREDETERMINADA));
+    }
+
+    @Test
+    void unPuntoGuardadoCorruptoSeIgnora() {
+        nodo.put("clics.posicionX", "abc");
+        nodo.put("clics.posicionY", "10");
+        assertEquals(Optional.empty(), repositorio.cargarUltimaPosicion());
     }
 }

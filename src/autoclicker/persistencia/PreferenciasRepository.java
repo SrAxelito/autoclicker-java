@@ -4,6 +4,7 @@ import autoclicker.modelo.Atajo;
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
+import autoclicker.modelo.Posicion;
 
 import java.util.Optional;
 import java.util.prefs.BackingStoreException;
@@ -26,6 +27,9 @@ public class PreferenciasRepository {
     private static final String CLICS_BOTON     = "clics.boton";
     private static final String CLICS_DOBLE     = "clics.dobleClic";
     private static final String CLICS_MONITOR   = "clics.monitor";
+    private static final String CLICS_FIJA      = "clics.posicionFija";
+    private static final String CLICS_X         = "clics.posicionX";
+    private static final String CLICS_Y         = "clics.posicionY";
 
     private static final String TECLEO_INTERVALO    = "tecleo.intervaloMs";
     private static final String TECLEO_REPETICIONES = "tecleo.repeticiones";
@@ -100,9 +104,27 @@ public class PreferenciasRepository {
                     prefs.getInt(CLICS_ESPERA, predeterminada.esperaSegundos()),
                     boton,
                     dobleClic,
-                    monitor);
+                    monitor,
+                    prefs.getBoolean(CLICS_FIJA, predeterminada.usaPosicionFija())
+                            ? cargarUltimaPosicion().orElse(predeterminada.posicion())
+                            : null);
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
+        }
+    }
+
+    /**
+     * Último punto fijo elegido para los clics, aunque ahora estén configurados
+     * para ir al cursor (así la pestaña lo recuerda al volver a "Punto fijo").
+     */
+    public Optional<Posicion> cargarUltimaPosicion() {
+        String x = prefs.get(CLICS_X, null);
+        String y = prefs.get(CLICS_Y, null);
+        if (x == null || y == null) return Optional.empty();
+        try {
+            return Optional.of(new Posicion(Integer.parseInt(x), Integer.parseInt(y)));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
         }
     }
 
@@ -113,6 +135,12 @@ public class PreferenciasRepository {
         prefs.put(CLICS_BOTON, config.boton().name());
         prefs.putBoolean(CLICS_DOBLE, config.dobleClic());
         prefs.putInt(CLICS_MONITOR, config.monitor());
+        prefs.putBoolean(CLICS_FIJA, config.usaPosicionFija());
+        // El punto se conserva aunque ahora se use el cursor, para no perderlo.
+        if (config.usaPosicionFija()) {
+            prefs.putInt(CLICS_X, config.posicion().x());
+            prefs.putInt(CLICS_Y, config.posicion().y());
+        }
         guardar();
     }
 

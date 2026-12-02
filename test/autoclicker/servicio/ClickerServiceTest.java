@@ -2,6 +2,7 @@ package autoclicker.servicio;
 
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
+import autoclicker.modelo.Posicion;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -74,5 +75,13 @@ class ClickerServiceTest {
             long ocupado = 2 * ClickerService.pausaPresionMs(config) + ClickerService.pausaDobleClicMs(config);
             assertTrue(ocupado * 4 <= intervalo * 3, "intervalo de " + intervalo + " ms: el doble clic ocupa " + ocupado + " ms");
         }
+    }
+
+    @Test
+    void conPuntoFijoNoSeFiltraPorMonitor() {
+        ConfiguracionClics conMonitor = new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false, 1);
+        assertEquals(1, ClickerService.monitorEfectivo(conMonitor));
+        assertEquals(ConfiguracionClics.TODOS_LOS_MONITORES,
+                ClickerService.monitorEfectivo(conMonitor.conPosicion(new Posicion(10, 20))));
     }
 }
