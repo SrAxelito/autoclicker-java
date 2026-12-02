@@ -227,11 +227,7 @@ public class ClickerService {
 
     /** Espera durmiendo hasta el instante límite indicado, sin espera activa. */
     private void esperarHasta(long instanteNs) throws InterruptedException {
-        while (corriendo.get()) {
-            long falta = instanteNs - System.nanoTime();
-            if (falta <= 0) return;
-            TimeUnit.NANOSECONDS.sleep(falta);
-        }
+        Espera.hasta(instanteNs, corriendo::get);
     }
 
     private void esperarHiloAnterior() {
