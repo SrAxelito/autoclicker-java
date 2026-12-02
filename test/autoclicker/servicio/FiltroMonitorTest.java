@@ -160,4 +160,75 @@ class FiltroMonitorTest {
         assertEquals(FiltroMonitor.CambioEstado.NINGUNO, filtro.evaluar(tRetorno + 600 * MS_A_NS).cambio());
         assertEquals(FiltroMonitor.CambioEstado.NINGUNO, filtro.evaluar(tRetorno + 700 * MS_A_NS).cambio());
     }
+
+    /** Ubicación de prueba en la que se controla si el cursor está dentro y si el monitor existe. */
+    private static UbicacionCursor ubicacion(AtomicBoolean dentro, AtomicBoolean conectado) {
+        return new UbicacionCursor() {
+            @Override public boolean estaEnMonitorObjetivo() { return dentro.get(); }
+            @Override public boolean monitorConectado() { return conectado.get(); }
+        };
+    }
+
+    @Test
+    void siElMonitorNoEstaConectadoLoDiceEnElMensaje() {
+        FiltroMonitor filtro = new FiltroMonitor(1,
+                ubicacion(new AtomicBoolean(false), new AtomicBoolean(false)));
+
+        FiltroMonitor.Decision d = filtro.evaluar(1_000_000_000L);
+        assertFalse(d.puedeActuar());
+        assertEquals(FiltroMonitor.CambioEstado.PAUSADO, d.cambio());
+        assertTrue(filtro.monitorDesconectado());
+        assertEquals("En pausa: el Monitor 2 no está conectado", filtro.mensajePausa());
+    }
+
+    @Test
+    void siElMonitorSeDesconectaDuranteLaPausaVuelveAAvisarParaCambiarElMensaje() {
+        AtomicBoolean dentro = new AtomicBoolean(false);
+        AtomicBoolean conectado = new AtomicBoolean(true);
+        FiltroMonitor filtro = new FiltroMonitor(0, ubicacion(dentro, conectado));
+        long t = 1_000_000_000L;
+
+        assertEquals(FiltroMonitor.CambioEstado.PAUSADO, filtro.evaluar(t).cambio());
+        assertEquals("En pausa: el cursor está fuera del Monitor 1", filtro.mensajePausa());
+
+        // Se desconecta: nuevo aviso con el otro mensaje, una sola vez
+        conectado.set(false);
+        assertEquals(FiltroMonitor.CambioEstado.PAUSADO, filtro.evaluar(t + 50 * MS_A_NS).cambio());
+        assertEquals("En pausa: el Monitor 1 no está conectado", filtro.mensajePausa());
+        assertEquals(FiltroMonitor.CambioEstado.NINGUNO, filtro.evaluar(t + 100 * MS_A_NS).cambio());
+
+        // Se vuelve a conectar, con el cursor aún fuera: vuelve el mensaje normal
+        conectado.set(true);
+        assertEquals(FiltroMonitor.CambioEstado.PAUSADO, filtro.evaluar(t + 150 * MS_A_NS).cambio());
+        assertFalse(filtro.monitorDesconectado());
+        assertEquals("En pausa: el cursor está fuera del Monitor 1", filtro.mensajePausa());
+    }
+
+    @Test
+    void siElMonitorSeConectaYElCursorEntraReanudaTrasLos500Ms() {
+        AtomicBoolean dentro = new AtomicBoolean(false);
+        AtomicBoolean conectado = new AtomicBoolean(false);
+        FiltroMonitor filtro = new FiltroMonitor(0, ubicacion(dentro, conectado));
+        long t = 1_000_000_000L;
+
+        filtro.evaluar(t);
+        assertTrue(filtro.monitorDesconectado());
+
+        conectado.set(true);
+        dentro.set(true);
+        long tRetorno = t + 1000 * MS_A_NS;
+        assertFalse(filtro.evaluar(tRetorno).puedeActuar());
+        FiltroMonitor.Decision d = filtro.evaluar(tRetorno + 500 * MS_A_NS);
+        assertTrue(d.puedeActuar());
+        assertEquals(FiltroMonitor.CambioEstado.REANUDADO, d.cambio());
+        assertFalse(filtro.monitorDesconectado());
+    }
+
+    @Test
+    void sinPausaNoSeConsideraDesconectado() {
+        FiltroMonitor filtro = new FiltroMonitor(0,
+                ubicacion(new AtomicBoolean(true), new AtomicBoolean(false)));
+        assertTrue(filtro.evaluar(1_000_000_000L).puedeActuar());
+        assertFalse(filtro.monitorDesconectado());
+    }
 }

@@ -12,6 +12,11 @@ import java.util.concurrent.TimeUnit;
  * entornos headless. Recibe la hora actual en nanosegundos (System.nanoTime())
  * y aplica la regla de espera de 500 ms consecutivos tras volver de otro monitor
  * antes de reanudar la actividad.
+ *
+ * Mientras está en pausa distingue si el cursor está en otro monitor o si el
+ * monitor objetivo ya no está conectado, para mostrar el mensaje correcto.
+ * Si el monitor se conecta (o se desconecta) durante la pausa, vuelve a
+ * avisar {@link CambioEstado#PAUSADO} para que se actualice el mensaje.
  */
 public class FiltroMonitor {
 
@@ -34,6 +39,7 @@ public class FiltroMonitor {
     private final long esperaReanudacionNs;
 
     private boolean pausado;
+    private boolean desconectado;
     private long instanteRetornoNs;
 
     public FiltroMonitor(int monitor, UbicacionCursor ubicacion) {
@@ -45,6 +51,7 @@ public class FiltroMonitor {
         this.ubicacion = (ubicacion != null) ? ubicacion : () -> true;
         this.esperaReanudacionNs = esperaReanudacionNs;
         this.pausado = false;
+        this.desconectado = false;
         this.instanteRetornoNs = -1;
     }
 
@@ -60,7 +67,15 @@ public class FiltroMonitor {
         return pausado;
     }
 
+    /** true si la pausa actual se debe a que el monitor objetivo no está conectado. */
+    public boolean monitorDesconectado() {
+        return pausado && desconectado;
+    }
+
     public String mensajePausa() {
+        if (monitorDesconectado()) {
+            return "En pausa: el Monitor " + (monitor + 1) + " no está conectado";
+        }
         return "En pausa: el cursor está fuera del Monitor " + (monitor + 1);
     }
 
@@ -81,6 +96,13 @@ public class FiltroMonitor {
             if (!dentro) {
                 // Sigue fuera: se reinicia cualquier contador de retorno
                 instanteRetornoNs = -1;
+                boolean ahoraDesconectado = !ubicacion.monitorConectado();
+                if (ahoraDesconectado != desconectado) {
+                    // Se conectó o se desconectó durante la pausa: se avisa otra
+                    // vez para que se muestre el mensaje que corresponde.
+                    desconectado = ahoraDesconectado;
+                    return new Decision(false, CambioEstado.PAUSADO);
+                }
                 return new Decision(false, CambioEstado.NINGUNO);
             }
 
@@ -92,6 +114,7 @@ public class FiltroMonitor {
             if (ahoraNs - instanteRetornoNs >= esperaReanudacionNs) {
                 // Se cumplió el plazo continuo de 500 ms: reanudar
                 pausado = false;
+                desconectado = false;
                 instanteRetornoNs = -1;
                 return new Decision(true, CambioEstado.REANUDADO);
             } else {
@@ -104,8 +127,9 @@ public class FiltroMonitor {
                 // Sigue dentro: actuar normalmente
                 return new Decision(true, CambioEstado.NINGUNO);
             } else {
-                // Salió del monitor objetivo: pausar
+                // Salió del monitor objetivo (o este ya no existe): pausar
                 pausado = true;
+                desconectado = !ubicacion.monitorConectado();
                 instanteRetornoNs = -1;
                 return new Decision(false, CambioEstado.PAUSADO);
             }

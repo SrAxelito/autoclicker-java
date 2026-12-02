@@ -2,7 +2,6 @@ package autoclicker.servicio;
 
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
-import java.awt.HeadlessException;
 import java.awt.MouseInfo;
 import java.awt.PointerInfo;
 
@@ -10,18 +9,24 @@ import java.awt.PointerInfo;
  * Comprueba si el cursor se encuentra en el dispositivo de pantalla objetivo
  * utilizando la API de AWT.
  *
- * El dispositivo de pantalla se resuelve una única vez al instanciar este objeto
- * (al inicio de la sesión) para evitar consultas continuas al entorno gráfico.
+ * El dispositivo de pantalla se resuelve al instanciar este objeto (al inicio
+ * de la sesión) para no consultar el entorno gráfico en cada clic. Solo
+ * mientras el cursor está fuera se vuelve a resolver: así se nota si el
+ * monitor se desconectó o si se conectó después de iniciar la sesión.
  */
 public class UbicacionCursorAwt implements UbicacionCursor {
 
-    private final GraphicsDevice dispositivoObjetivo;
+    /** Índice del monitor objetivo, o -1 si se creó a partir de un dispositivo concreto. */
+    private final int monitor;
+    private volatile GraphicsDevice dispositivoObjetivo;
 
     public UbicacionCursorAwt(int monitor) {
-        this(resolverDispositivo(monitor));
+        this.monitor = monitor;
+        this.dispositivoObjetivo = resolverDispositivo(monitor);
     }
 
     public UbicacionCursorAwt(GraphicsDevice dispositivoObjetivo) {
+        this.monitor = -1;
         this.dispositivoObjetivo = dispositivoObjetivo;
     }
 
@@ -42,7 +47,8 @@ public class UbicacionCursorAwt implements UbicacionCursor {
 
     @Override
     public boolean estaEnMonitorObjetivo() {
-        if (dispositivoObjetivo == null) {
+        GraphicsDevice objetivo = dispositivoObjetivo;
+        if (objetivo == null) {
             return false;
         }
         try {
@@ -50,9 +56,20 @@ public class UbicacionCursorAwt implements UbicacionCursor {
             if (info == null) {
                 return false;
             }
-            return dispositivoObjetivo.equals(info.getDevice());
+            return objetivo.equals(info.getDevice());
         } catch (Exception e) {
             return false;
         }
+    }
+
+    @Override
+    public boolean monitorConectado() {
+        if (monitor < 0) {
+            return dispositivoObjetivo != null;
+        }
+        // Se vuelve a resolver: el monitor pudo desconectarse o conectarse
+        // (con otro objeto GraphicsDevice) desde que empezó la sesión.
+        dispositivoObjetivo = resolverDispositivo(monitor);
+        return dispositivoObjetivo != null;
     }
 }
