@@ -27,6 +27,8 @@ echo Armando AutoClicker.jar...
 > build\MANIFEST.MF echo Main-Class: autoclicker.Main
 >> build\MANIFEST.MF echo Class-Path: %JNH% %JNA%
 >> build\MANIFEST.MF echo Implementation-Version: %VERSION%
+rem La fuente Inter (licencia OFL) va dentro del jar, junto al codigo del tema
+xcopy /i /q recursos\fuentes\*.ttf build\clases\autoclicker\ui\tema\fuentes\ >nul || goto error
 jar cfm build\app\AutoClicker.jar build\MANIFEST.MF -C build\clases . || goto error
 copy /y lib\%JNH% build\app\ >nul || goto error
 copy /y lib\%JNA% build\app\ >nul || goto error

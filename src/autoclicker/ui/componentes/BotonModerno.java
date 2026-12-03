@@ -80,7 +80,7 @@ public final class BotonModerno extends JButton {
             texto = Tema.paleta().textoDeshabilitado();
         } else if (variante == Variante.PRIMARIO) {
             fondo = Tema.paleta().acento();
-            texto = Color.WHITE;
+            texto = Tema.paleta().textoSobreAcento();
         } else if (variante == Variante.PELIGRO) {
             fondo = Tema.paleta().peligroFondo();
             texto = Tema.paleta().peligro();
@@ -95,7 +95,8 @@ public final class BotonModerno extends JButton {
                 fondo = Tema.mezclar(fondo, Color.BLACK, 0.12f);
             } else if (m.isRollover()) {
                 fondo = switch (variante) {
-                    case PRIMARIO -> Tema.mezclar(fondo, Color.WHITE, 0.12f);
+                    case PRIMARIO -> Tema.paleta().acentoClaro()
+                            ? Tema.mezclar(fondo, Color.BLACK, 0.10f) : Tema.mezclar(fondo, Color.WHITE, 0.14f);
                     case PELIGRO -> Tema.mezclar(fondo, Tema.paleta().peligro(), 0.10f);
                     case SECUNDARIO -> Tema.mezclar(fondo, Tema.paleta().borde(), 0.40f);
                 };
@@ -115,7 +116,7 @@ public final class BotonModerno extends JButton {
 
         if (isFocusOwner() && isEnabled()) {
             Color bordeFoco = switch (variante) {
-                case PRIMARIO -> Tema.mezclar(fondo, Color.WHITE, 0.55f);
+                case PRIMARIO -> Tema.mezclar(fondo, Tema.paleta().textoSobreAcento(), 0.55f);
                 case PELIGRO -> Tema.mezclar(Tema.paleta().peligro(), Tema.paleta().peligroFondo(), 0.5f);
                 case SECUNDARIO -> Tema.paleta().acento();
             };

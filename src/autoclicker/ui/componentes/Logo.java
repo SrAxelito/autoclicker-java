@@ -27,7 +27,8 @@ public final class Logo {
         g.fill(new RoundRectangle2D.Float(0, 0, s, s, s * 0.32f, s * 0.32f));
 
         // Ondas del clic
-        g.setColor(new Color(255, 255, 255, 90));
+        Color sobre = Tema.paleta().textoSobreAcento();
+        g.setColor(new Color(sobre.getRed(), sobre.getGreen(), sobre.getBlue(), 90));
         g.setStroke(new BasicStroke(Math.max(1f, s * 0.06f)));
         g.draw(new Ellipse2D.Float(s * 0.18f, s * 0.18f, s * 0.36f, s * 0.36f));
 
@@ -41,7 +42,7 @@ public final class Logo {
         cursor.lineTo(s * 0.56f, s * 0.63f);
         cursor.lineTo(s * 0.73f, s * 0.63f);
         cursor.closePath();
-        g.setColor(Color.WHITE);
+        g.setColor(Tema.paleta().textoSobreAcento());
         g.fill(cursor);
 
         g.dispose();

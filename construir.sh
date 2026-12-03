@@ -27,6 +27,9 @@ javac --release 21 -encoding UTF-8 -cp "lib/$JNH:lib/$JNA" -d build/clases -sour
 # Java que lo busque junto a AutoClicker.jar.
 echo "Armando AutoClicker.jar..."
 printf 'Main-Class: autoclicker.Main\nClass-Path: %s %s\nImplementation-Version: %s\n' "$JNH" "$JNA" "$VERSION" > build/MANIFEST.MF
+# La fuente Inter (licencia OFL) va dentro del jar, junto al código del tema
+mkdir -p build/clases/autoclicker/ui/tema/fuentes
+cp recursos/fuentes/*.ttf build/clases/autoclicker/ui/tema/fuentes/
 jar cfm build/app/AutoClicker.jar build/MANIFEST.MF -C build/clases .
 cp "lib/$JNH" "lib/$JNA" LICENSE build/app/
 cp -R licencias build/app/
