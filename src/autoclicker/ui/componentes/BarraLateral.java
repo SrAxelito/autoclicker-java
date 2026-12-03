@@ -57,14 +57,24 @@ public final class BarraLateral extends JComponent {
 
     static final int ALTO_ITEM = 38;
     static final int ALTO_GRUPO = 30;
-    private static final int MARGEN = 12;
-    private static final int ANCHO = 196;
+    private static final int MARGEN = 13;
+    static final int ANCHO = 196;
+    /** Plegada: solo el icono. */
+    static final int ANCHO_PLEGADA = 44;
 
     private final List<Item> items;
     private final List<Actividad> actividades = new ArrayList<>();
     private int seleccionado;
     private int bajoElMouse = -1;
     private IntConsumer alElegir = i -> { };
+
+    /** 0 = desplegada, 1 = plegada; los valores intermedios son la animación. */
+    private double pliegue;
+    private boolean plegada;
+    private Animacion animPliegue;
+    /** Dónde se dibuja el resaltado (se desliza hasta la sección elegida). */
+    private double ySeleccion = -1;
+    private Animacion animSeleccion;
 
     public BarraLateral(List<Item> items) {
         if (items.isEmpty()) throw new IllegalArgumentException("Hace falta al menos una sección.");
@@ -127,10 +137,59 @@ public final class BarraLateral extends JComponent {
     public void elegir(int indice) {
         if (indice < 0 || indice >= items.size()) return;
         boolean cambia = indice != seleccionado;
+        if (cambia && getHeight() > 0) deslizarResaltado(indice);
         seleccionado = indice;
         repaint();
         getAccessibleContext().setAccessibleDescription(items.get(indice).titulo());
         if (cambia) alElegir.accept(indice);
+    }
+
+    private void deslizarResaltado(int hacia) {
+        List<Rectangle> r = posiciones(getHeight());
+        double desde = (ySeleccion >= 0) ? ySeleccion : r.get(seleccionado).y;
+        double hasta = r.get(hacia).y;
+        if (animSeleccion != null) animSeleccion.cancelar();
+        animSeleccion = Animacion.correr(Animacion.NORMAL, t -> {
+            ySeleccion = Animacion.entre(desde, hasta, t);
+            repaint();
+        }, () -> {
+            ySeleccion = -1;
+            repaint();
+        });
+    }
+
+    // ---- Plegar ----
+
+    public boolean estaPlegada() {
+        return plegada;
+    }
+
+    /** Pliega (solo iconos) o despliega la barra; con animación, el ancho cambia de a poco. */
+    public void setPlegada(boolean si, boolean animar) {
+        if (si == plegada && (animPliegue == null || !animPliegue.enCurso())) return;
+        plegada = si;
+        double desde = pliegue;
+        double hasta = si ? 1 : 0;
+        if (animPliegue != null) animPliegue.cancelar();
+        if (!animar) {
+            pliegue = hasta;
+            alCambiarAncho();
+            return;
+        }
+        animPliegue = Animacion.correr(Animacion.LENTA, t -> {
+            pliegue = Animacion.entre(desde, hasta, t);
+            alCambiarAncho();
+        }, null);
+    }
+
+    private void alCambiarAncho() {
+        revalidate();
+        repaint();
+    }
+
+    /** Avance del pliegue (0 desplegada, 1 plegada). */
+    public double pliegue() {
+        return pliegue;
     }
 
     public int seleccionado() {
@@ -188,6 +247,11 @@ public final class BarraLateral extends JComponent {
     }
 
     @Override
+    public Dimension getMinimumSize() {
+        return getPreferredSize();
+    }
+
+    @Override
     public Dimension getPreferredSize() {
         int alto = 0;
         String grupoAnterior = null;
@@ -196,7 +260,8 @@ public final class BarraLateral extends JComponent {
             if (!it.abajo()) grupoAnterior = it.grupo();
             alto += ALTO_ITEM + 2;
         }
-        return new Dimension(ANCHO, alto + 24);
+        int ancho = (int) Math.round(Animacion.entre(ANCHO, ANCHO_PLEGADA, pliegue));
+        return new Dimension(ancho, alto + 24);
     }
 
     // ---- Dibujo ----
@@ -211,51 +276,81 @@ public final class BarraLateral extends JComponent {
         Font fuenteGrupo = Tema.fuente(Font.BOLD, 10.5f);
         String grupoAnterior = null;
 
+        float textoVisible = (float) Math.max(0, 1 - pliegue * 1.8);
+        // Resaltado de la sección elegida (se desliza al cambiar)
+        Rectangle elegida = r.get(seleccionado);
+        double yRes = (ySeleccion >= 0 && !items.get(seleccionado).abajo()) ? ySeleccion : elegida.y;
+        g2.setColor(Tema.mezclar(Tema.paleta().fondo(), Tema.paleta().acento(), 0.16f));
+        g2.fill(new RoundRectangle2D.Double(0, yRes, getWidth(), elegida.height, Tema.RADIO_CAMPO, Tema.RADIO_CAMPO));
+        if (isFocusOwner()) {
+            g2.setColor(Tema.paleta().acento());
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.draw(new RoundRectangle2D.Double(0.75, yRes + 0.75, getWidth() - 1.5, elegida.height - 1.5,
+                    Tema.RADIO_CAMPO, Tema.RADIO_CAMPO));
+        }
+
         for (int i = 0; i < items.size(); i++) {
             Item it = items.get(i);
             Rectangle area = r.get(i);
             if (!it.abajo() && it.grupo() != null && !it.grupo().equals(grupoAnterior)) {
-                g2.setFont(fuenteGrupo);
-                g2.setColor(Tema.paleta().textoSuave());
-                g2.drawString(espaciado(it.grupo()), MARGEN, area.y - 10);
+                if (textoVisible > 0) {
+                    g2.setFont(fuenteGrupo);
+                    g2.setColor(conAlfa(Tema.paleta().textoSuave(), textoVisible));
+                    g2.drawString(espaciado(it.grupo()), MARGEN, area.y - 10);
+                }
+                if (pliegue > 0 && grupoAnterior != null) {
+                    // Plegada: una línea corta separa los grupos
+                    g2.setColor(conAlfa(Tema.paleta().borde(), (float) pliegue));
+                    g2.fillRect(MARGEN, area.y - ALTO_GRUPO / 2, 18, 1);
+                }
             }
             if (!it.abajo()) grupoAnterior = it.grupo();
 
             boolean elegido = i == seleccionado;
-            if (elegido || i == bajoElMouse) {
-                Color fondo = elegido
-                        ? Tema.mezclar(Tema.paleta().fondo(), Tema.paleta().acento(), 0.14f)
-                        : Tema.mezclar(Tema.paleta().fondo(), Tema.paleta().borde(), 0.6f);
-                g2.setColor(fondo);
-                g2.fill(new RoundRectangle2D.Float(0, area.y, getWidth(), area.height, Tema.RADIO, Tema.RADIO));
-            }
-            if (elegido && isFocusOwner()) {
-                g2.setColor(Tema.paleta().acento());
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.draw(new RoundRectangle2D.Float(0.75f, area.y + 0.75f, getWidth() - 1.5f, area.height - 1.5f,
-                        Tema.RADIO, Tema.RADIO));
+            if (!elegido && i == bajoElMouse) {
+                g2.setColor(Tema.mezclar(Tema.paleta().fondo(), Tema.paleta().borde(), 0.6f));
+                g2.fill(new RoundRectangle2D.Float(0, area.y, getWidth(), area.height, Tema.RADIO_CAMPO, Tema.RADIO_CAMPO));
             }
 
             Color color = elegido ? Tema.paleta().acento() : Tema.paleta().textoSuave();
             dibujarIcono(g2, it.icono(), MARGEN, area.y + (area.height - 18) / 2, color);
 
-            g2.setFont(elegido ? fuenteElegida : fuente);
-            g2.setColor(elegido ? Tema.paleta().texto() : Tema.mezclar(Tema.paleta().texto(), Tema.paleta().textoSuave(), 0.35f));
-            FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(it.titulo(), MARGEN + 30, area.y + (area.height - fm.getHeight()) / 2 + fm.getAscent());
+            if (textoVisible > 0) {
+                g2.setFont(elegido ? fuenteElegida : fuente);
+                Color texto = elegido ? Tema.paleta().texto()
+                        : Tema.mezclar(Tema.paleta().texto(), Tema.paleta().textoSuave(), 0.35f);
+                g2.setColor(conAlfa(texto, textoVisible));
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(it.titulo(), MARGEN + 30, area.y + (area.height - fm.getHeight()) / 2 + fm.getAscent());
+            }
 
             Actividad a = actividades.get(i);
             if (a != Actividad.LIBRE) {
                 Color punto = (a == Actividad.GRABANDO) ? Tema.paleta().peligro() : Tema.paleta().exito();
-                float cx = getWidth() - 16;
-                float cy = area.y + area.height / 2f;
-                g2.setColor(Tema.mezclar(Tema.paleta().fondo(), punto, 0.3f));
-                g2.fill(new Ellipse2D.Float(cx - 7, cy - 7, 14, 14));
+                // Desplegada: a la derecha; plegada: en la esquina de abajo del icono (arriba va el de grabar)
+                float cx = (float) Animacion.entre(getWidth() - 16, MARGEN + 17, pliegue);
+                float cy = (float) Animacion.entre(area.y + area.height / 2f, area.y + area.height - 9, pliegue);
+                float halo = 7 + (float) (pulso * 3);
+                g2.setColor(conAlfa(punto, 0.28f * (float) (1 - pulso * 0.6)));
+                g2.fill(new Ellipse2D.Float(cx - halo, cy - halo, halo * 2, halo * 2));
                 g2.setColor(punto);
                 g2.fill(new Ellipse2D.Float(cx - 4, cy - 4, 8, 8));
             }
         }
         g2.dispose();
+    }
+
+    /** Fase del latido de los puntos de "en marcha" (0..1); la mueve VentanaPrincipal. */
+    private double pulso;
+
+    public void setPulso(double fase) {
+        this.pulso = fase;
+        if (actividades.stream().anyMatch(x -> x != Actividad.LIBRE)) repaint();
+    }
+
+    private static Color conAlfa(Color c, float alfa) {
+        int a = Math.round(Math.max(0, Math.min(1, alfa)) * 255);
+        return new Color(c.getRed(), c.getGreen(), c.getBlue(), a);
     }
 
     private static String espaciado(String texto) {
