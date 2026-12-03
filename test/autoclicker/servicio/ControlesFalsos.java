@@ -16,7 +16,16 @@ final class ControlesFalsos implements Controles {
     private final Set<Integer> botones = new HashSet<>();
     private final Set<Integer> teclas = new HashSet<>();
 
-    @Override public synchronized void mouseMove(int x, int y) { acciones.add("mover " + x + "," + y); }
+    private int x = 100;
+    private int y = 100;
+
+    @Override public synchronized void mouseMove(int x, int y) {
+        acciones.add("mover " + x + "," + y);
+        this.x = x;
+        this.y = y;
+    }
+
+    @Override public synchronized java.awt.Point posicionMouse() { return new java.awt.Point(x, y); }
 
     @Override public synchronized void mousePress(int mascara) {
         acciones.add("presionar " + mascara);

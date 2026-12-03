@@ -4,6 +4,7 @@ import autoclicker.persistencia.CarpetaDatos;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
+import autoclicker.servicio.RutinaService;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.ui.ModoGrabacion;
 import autoclicker.ui.VentanaPrincipal;
@@ -49,10 +50,14 @@ public class Main {
             ClickerService clicker;
             TecleadorService tecleador;
             List<ModoGrabacion> grabaciones;
+            RutinaService rutinas;
+            RutinaService antiAfk;
             try {
                 clicker = new ClickerService();
                 tecleador = new TecleadorService();
                 grabaciones = ModoGrabacion.predeterminados();
+                rutinas = new RutinaService();
+                antiAfk = new RutinaService();
             } catch (AWTException e) {
                 mostrarError("No se pudo controlar el mouse o el teclado en este sistema", e);
                 return;
@@ -61,7 +66,7 @@ public class Main {
             AtajoService atajos = new AtajoService();
             atajos.iniciar();
             try {
-                ventana = new VentanaPrincipal(atajos, preferencias, clicker, tecleador, grabaciones);
+                ventana = new VentanaPrincipal(atajos, preferencias, clicker, tecleador, grabaciones, rutinas, antiAfk);
                 ventana.setVisible(true);
             } catch (RuntimeException e) {
                 // Sin ventana no hay forma de cerrar el programa: se libera la escucha

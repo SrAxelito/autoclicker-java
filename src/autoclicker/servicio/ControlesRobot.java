@@ -41,6 +41,15 @@ public final class ControlesRobot implements Controles {
         robot.keyPress(codigo);
     }
 
+    @Override public java.awt.Point posicionMouse() {
+        try {
+            java.awt.PointerInfo info = java.awt.MouseInfo.getPointerInfo();
+            return (info == null) ? null : info.getLocation();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     @Override public void keyRelease(int codigo) {
         actividad.tecla(codigo, System.nanoTime());
         robot.keyRelease(codigo);

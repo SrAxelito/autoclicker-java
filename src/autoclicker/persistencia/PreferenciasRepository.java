@@ -120,6 +120,30 @@ public class PreferenciasRepository {
         guardar();
     }
 
+    /** Un texto cualquiera guardado con su clave; vacío si no hay. */
+    public Optional<String> cargarTexto(String clave) {
+        String t = prefs.get(clave, null);
+        return (t == null || t.isBlank()) ? Optional.empty() : Optional.of(t);
+    }
+
+    public void guardarTexto(String clave, String texto) {
+        if (texto == null || texto.isBlank()) {
+            prefs.remove(clave);
+        } else {
+            prefs.put(clave, texto);
+        }
+        guardar();
+    }
+
+    public long cargarNumero(String clave, long predeterminado) {
+        return prefs.getLong(clave, predeterminado);
+    }
+
+    public void guardarNumero(String clave, long valor) {
+        prefs.putLong(clave, valor);
+        guardar();
+    }
+
     /** Texto del título de la ventana del juego; vacío si no se usa. */
     public Optional<String> cargarVentanaJuego() {
         String t = prefs.get("afk.ventanaJuego", null);

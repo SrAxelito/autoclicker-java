@@ -23,4 +23,9 @@ public interface Controles {
     void keyPress(int codigo);
 
     void keyRelease(int codigo);
+
+    /** Dónde está el cursor (para los movimientos relativos), o null si no se sabe. */
+    default java.awt.Point posicionMouse() {
+        return null;
+    }
 }

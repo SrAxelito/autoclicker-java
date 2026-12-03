@@ -169,8 +169,7 @@ public class TecleadorService {
             // Todas las teclas tienen que poder pulsarse antes de empezar
             for (int i = 0; i <= config.alternas().size(); i++) {
                 Atajo t = config.teclaDeLaPulsacion(i);
-                int codigo = ConversorTeclas.aCodigoJava(t.codigo());
-                if (codigo == KeyEvent.VK_UNDEFINED || codigo <= 0) {
+                if (!Teclas.sePuedePulsar(t)) {
                     mensajeFinal = "Tecla no soportada: " + t.nombre();
                     return;
                 }
@@ -286,37 +285,12 @@ public class TecleadorService {
         return decision;
     }
 
-    /** Presiona los modificadores y la tecla (en ese orden); devuelve lo presionado para soltarlo al revés. */
     private Deque<Integer> presionar(Atajo tecla) {
-        Deque<Integer> pulsadas = new ArrayDeque<>();
-        int mods = tecla.modificadores();
-        int[][] modificadores = {
-                {Atajo.CTRL, KeyEvent.VK_CONTROL}, {Atajo.ALT, KeyEvent.VK_ALT},
-                {Atajo.SHIFT, KeyEvent.VK_SHIFT}, {Atajo.META, KeyEvent.VK_META}};
-        for (int[] m : modificadores) {
-            if ((mods & m[0]) != 0) {
-                controles.keyPress(m[1]);
-                pulsadas.push(m[1]);
-                teclasSostenidas.add(m[1]);
-            }
-        }
-        int codigo = ConversorTeclas.aCodigoJava(tecla.codigo());
-        controles.keyPress(codigo);
-        pulsadas.push(codigo);
-        teclasSostenidas.add(codigo);
-        return pulsadas;
+        return Teclas.presionar(controles, tecla, teclasSostenidas);
     }
 
     private void soltar(Deque<Integer> pulsadas) {
-        while (!pulsadas.isEmpty()) {
-            int tecla = pulsadas.pop();
-            try {
-                controles.keyRelease(tecla);
-            } catch (IllegalArgumentException ignorada) {
-                // tecla que Robot no sabe soltar en este sistema
-            }
-            teclasSostenidas.remove(tecla);
-        }
+        Teclas.soltar(controles, pulsadas, teclasSostenidas);
     }
 
     private void esperarHasta(long instanteNs) throws InterruptedException {
@@ -324,13 +298,7 @@ public class TecleadorService {
     }
 
     private void soltarTodo() {
-        for (int tecla : teclasSostenidas) {
-            try {
-                controles.keyRelease(tecla);
-            } catch (IllegalArgumentException ignorada) {
-            }
-        }
-        teclasSostenidas.clear();
+        Teclas.soltarTodo(controles, teclasSostenidas);
     }
 
     private void esperarHiloAnterior() {

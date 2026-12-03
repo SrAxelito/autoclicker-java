@@ -18,6 +18,8 @@ public final class BotonModerno extends JButton {
 
     private final Variante variante;
     private String textoCorto;
+    /** Si dibuja una flecha hacia abajo tras el texto (el botón abre un menú). */
+    private boolean flechaMenu;
 
     public BotonModerno(String texto, Variante variante) {
         super(texto);
@@ -39,6 +41,15 @@ public final class BotonModerno extends JButton {
         repaint();
     }
 
+    /** Marca el botón como uno que abre un menú: dibuja una flecha pequeña tras el texto. */
+    public void setFlechaMenu(boolean flecha) {
+        this.flechaMenu = flecha;
+        revalidate();
+        repaint();
+    }
+
+    private static final int ANCHO_FLECHA = 14;
+
     private String textoVisible(FontMetrics fm) {
         String texto = getText();
         if (textoCorto != null && fm.stringWidth(texto) > getWidth() - 24) return textoCorto;
@@ -53,6 +64,7 @@ public final class BotonModerno extends JButton {
             Insets in = getInsets();
             d.width = fm.stringWidth(textoCorto) + in.left + in.right;
         }
+        if (flechaMenu) d.width += ANCHO_FLECHA;
         return d;
     }
 
@@ -116,9 +128,16 @@ public final class BotonModerno extends JButton {
         g2.setColor(texto);
         FontMetrics fm = g2.getFontMetrics();
         String visible = textoVisible(fm);
-        int x = (getWidth() - fm.stringWidth(visible)) / 2;
+        int extra = flechaMenu ? ANCHO_FLECHA : 0;
+        int x = (getWidth() - fm.stringWidth(visible) - extra) / 2;
         int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
         g2.drawString(visible, x, y);
+        if (flechaMenu) {
+            int fx = x + fm.stringWidth(visible) + 7;
+            int fy = getHeight() / 2 - 2;
+            g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawPolyline(new int[]{fx, fx + 4, fx + 8}, new int[]{fy, fy + 4, fy}, 3);
+        }
         g2.dispose();
     }
 }
