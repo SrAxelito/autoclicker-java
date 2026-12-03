@@ -34,7 +34,7 @@ public final class DialogoOpciones extends JDialog {
      *                       que es quien registra el atajo)
      */
     public DialogoOpciones(JFrame duenio, PreferenciasRepository preferencias, JComponent selectorParada,
-                           AjustesAfk afk) {
+                           AjustesAfk afk, GestorPerfiles perfiles) {
         super(duenio, "Opciones", true);
 
         PanelFondo raiz = new PanelFondo(new GridBagLayout());
@@ -59,6 +59,9 @@ public final class DialogoOpciones extends JDialog {
                 "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
 
         PanelTarjeta tarjetaAfk = tarjetaAfk(afk);
+
+        PanelTarjeta tarjetaPerfiles = Diseno.tarjeta("Perfiles", perfiles.botones(),
+                "Guarda los ajustes por juego, o empieza con una plantilla");
 
         BotonModerno copiarBtn = new BotonModerno("Copiar información para soporte", BotonModerno.Variante.SECUNDARIO);
         copiarBtn.addActionListener(e -> {
@@ -87,9 +90,10 @@ public final class DialogoOpciones extends JDialog {
         agregar(raiz, tarjetaTema, 2, 18);
         agregar(raiz, tarjetaParada, 3, 12);
         agregar(raiz, tarjetaAfk, 4, 12);
-        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 5, 12);
-        agregar(raiz, tarjetaSoporte, 6, 12);
-        agregar(raiz, listo, 7, 18);
+        agregar(raiz, tarjetaPerfiles, 5, 12);
+        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 6, 12);
+        agregar(raiz, tarjetaSoporte, 7, 12);
+        agregar(raiz, listo, 8, 18);
 
         // Esc cierra la ventana
         getRootPane().registerKeyboardAction(e -> dispose(),

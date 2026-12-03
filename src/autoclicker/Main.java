@@ -36,6 +36,7 @@ public class Main {
             return;
         }
         Runtime.getRuntime().addShutdownHook(new Thread(instancia::liberar, "liberar-instancia"));
+        Reinicio.configurar(instancia);
 
         SwingUtilities.invokeLater(() -> {
             try {
