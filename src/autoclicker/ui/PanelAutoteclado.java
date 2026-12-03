@@ -8,6 +8,7 @@ import autoclicker.servicio.ConversorTeclas;
 import autoclicker.servicio.EstadoListener;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.ui.componentes.BotonModerno;
+import autoclicker.ui.componentes.CampoIntervalo;
 import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.IndicadorEstado;
 import autoclicker.ui.componentes.SelectorAtajo;
@@ -28,6 +29,7 @@ import java.util.List;
 final class PanelAutoteclado extends PanelModo implements EstadoListener {
 
     private static final String CLAVE_ATAJO = "tecleo.atajo";
+    private static final String CLAVE_UNIDAD = "tecleo.unidadIntervalo";
     private static final int REFRESCO_PROGRESO_MS = 100;
     private static final Atajo TECLA_PREDETERMINADA =
             new Atajo(Atajo.Tipo.TECLA, NativeKeyEvent.VC_SPACE, 0, "Espacio");
@@ -41,8 +43,8 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
     private final SelectorAtajo selectorTecla = new SelectorAtajo();
 
     // Los valores con los que nacen los campos son los predeterminados de la primera vez
-    private final CampoNumerico intervaloCampo =
-            new CampoNumerico(100, (int) ConfiguracionTecleo.INTERVALO_MINIMO_MS, 600_000, 10, "ms");
+    private final CampoIntervalo intervaloCampo =
+            new CampoIntervalo(100, ConfiguracionTecleo.INTERVALO_MINIMO_MS);
     private final CampoNumerico esperaCampo       = new CampoNumerico(3, 0, 60, 1, "s");
     private final CampoNumerico repeticionesCampo = new CampoNumerico(0, 0, 10_000_000, 1, "veces");
     private final SelectorMonitor selectorMonitor = new SelectorMonitor();
@@ -103,6 +105,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
     @Override
     public void guardarParametros() {
         preferencias.guardarConfiguracionTecleo(leerConfiguracionParaGuardar());
+        preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());
     }
 
     // ---- Parámetros ----
@@ -111,7 +114,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
     private ConfiguracionTecleo leerConfiguracionParaTrabajar() {
         return new ConfiguracionTecleo(
                 teclaActual,
-                intervaloCampo.getValor(),
+                intervaloCampo.getMilisegundos(),
                 repeticionesCampo.getValor(),
                 esperaCampo.getValor(),
                 selectorMonitor.monitorParaTrabajar());
@@ -121,7 +124,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
     private ConfiguracionTecleo leerConfiguracionParaGuardar() {
         return new ConfiguracionTecleo(
                 teclaActual,
-                intervaloCampo.getValor(),
+                intervaloCampo.getMilisegundos(),
                 repeticionesCampo.getValor(),
                 esperaCampo.getValor(),
                 selectorMonitor.monitorParaGuardar());
@@ -131,7 +134,8 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
     private void mostrarConfiguracion(ConfiguracionTecleo config) {
         teclaActual = config.tecla();
         selectorTecla.setNombre(teclaActual.nombre());
-        intervaloCampo.setValor((int) Math.min(config.intervaloMs(), Integer.MAX_VALUE));
+        intervaloCampo.setMilisegundos(config.intervaloMs(),
+                CampoIntervalo.Unidad.desde(preferencias.cargarUnidad(CLAVE_UNIDAD).orElse(null)));
         repeticionesCampo.setValor(config.repeticiones());
         esperaCampo.setValor(config.esperaSegundos());
         selectorMonitor.setMonitor(config.monitor());
@@ -179,6 +183,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
             relojProgreso.start();
             actualizarControles();
             preferencias.guardarConfiguracionTecleo(leerConfiguracionParaGuardar());
+        preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());
         } catch (IllegalArgumentException | NullPointerException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Configuración inválida", JOptionPane.WARNING_MESSAGE);

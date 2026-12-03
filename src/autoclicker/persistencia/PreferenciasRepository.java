@@ -33,6 +33,7 @@ public class PreferenciasRepository {
     private static final String CLICS_FIJA      = "clics.posicionFija";
     private static final String CLICS_X         = "clics.posicionX";
     private static final String CLICS_Y         = "clics.posicionY";
+    private static final String CLICS_MANTENER  = "clics.mantener";
 
     private static final String TECLEO_INTERVALO    = "tecleo.intervaloMs";
     private static final String TECLEO_REPETICIONES = "tecleo.repeticiones";
@@ -92,6 +93,16 @@ public class PreferenciasRepository {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
     }
 
+    /** Unidad en la que se escribió un intervalo (ms, s, min), guardada con esa clave. */
+    public Optional<String> cargarUnidad(String clave) {
+        return Optional.ofNullable(prefs.get(clave, null));
+    }
+
+    public void guardarUnidad(String clave, String unidad) {
+        prefs.put(clave, unidad);
+        guardar();
+    }
+
     public void guardarMinimizarABandeja(boolean minimizar) {
         prefs.putBoolean(MINIMIZAR_A_BANDEJA, minimizar);
         guardar();
@@ -120,7 +131,8 @@ public class PreferenciasRepository {
                     monitor,
                     prefs.getBoolean(CLICS_FIJA, predeterminada.usaPosicionFija())
                             ? cargarUltimaPosicion().orElse(predeterminada.posicion())
-                            : null);
+                            : null,
+                    !dobleClic && prefs.getBoolean(CLICS_MANTENER, predeterminada.mantener()));
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -149,6 +161,7 @@ public class PreferenciasRepository {
         prefs.putBoolean(CLICS_DOBLE, config.dobleClic());
         prefs.putInt(CLICS_MONITOR, config.monitor());
         prefs.putBoolean(CLICS_FIJA, config.usaPosicionFija());
+        prefs.putBoolean(CLICS_MANTENER, config.mantener());
         // El punto se conserva aunque ahora se use el cursor, para no perderlo.
         if (config.usaPosicionFija()) {
             prefs.putInt(CLICS_X, config.posicion().x());
