@@ -183,7 +183,7 @@ public final class VentanaPrincipal extends JFrame {
     private void construirInterfaz() {
         // Arriba va lo que no cambia de alto; el modo elegido se queda con el resto,
         // así que es el único que cede cuando la ventana se achica.
-        JPanel arriba = new JPanel(new GridBagLayout());
+        JPanel arriba = new JPanel(new LayoutPila());
         arriba.setOpaque(false);
         Diseno.Pila pila = new Diseno.Pila(arriba);
         pila.agregar(encabezado(), 0);

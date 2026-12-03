@@ -4,7 +4,7 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v1.10.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v1.10.1-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
@@ -87,6 +87,7 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 ### ✨ Aspectos Destacados de las Últimas Versiones
 
+- **v1.10.1 — Corrección:** las tarjetas ya no se ven aplastadas cuando la ventana es más baja que las opciones (por ejemplo con dos monitores); ahora se desplazan.
 - **v1.10.0 — Grabaciones que no se pierden, Mantener Presionado y Progreso:**
   - **Grabaciones en todas las pestañas:** *Cargar* y *Guardar* también en Mouse y Teclado, y cada pestaña recuerda sola su última grabación al cerrar el programa. La tarjeta muestra la duración, las acciones y de dónde salió ("grabada hoy a las 20:15").
   - **Velocidad de reproducción:** ×0.5, ×1, ×2 y ×4.
