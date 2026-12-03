@@ -3,6 +3,7 @@ package autoclicker.persistencia;
 import autoclicker.modelo.EventoMacro;
 import autoclicker.modelo.EventoMacro.*;
 import autoclicker.modelo.Grabacion;
+import autoclicker.modelo.TipoGrabacion;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,14 +26,29 @@ public final class GrabacionRepository {
 
     private GrabacionRepository() { }
 
+    /** Versión del formato que se escribe. La 2 agrega "tipo" (la pestaña donde se grabó). */
+    static final int VERSION = 2;
+
+    /** Un archivo leído: la grabación y, si lo dice (versión 2), de qué pestaña es. */
+    public record Archivo(Grabacion grabacion, TipoGrabacion tipo) { }
+
     public static void guardar(File archivo, Grabacion grabacion) throws IOException {
+        guardar(archivo, grabacion, null);
+    }
+
+    /** @param tipo la pestaña donde se grabó (null si no se sabe) */
+    public static void guardar(File archivo, Grabacion grabacion, TipoGrabacion tipo) throws IOException {
         if (archivo == null) throw new IllegalArgumentException("El archivo no puede ser nulo.");
-        guardar(archivo.toPath(), grabacion);
+        guardar(archivo.toPath(), grabacion, tipo);
     }
 
     public static void guardar(Path ruta, Grabacion grabacion) throws IOException {
+        guardar(ruta, grabacion, null);
+    }
+
+    public static void guardar(Path ruta, Grabacion grabacion, TipoGrabacion tipo) throws IOException {
         if (ruta == null) throw new IllegalArgumentException("La ruta no puede ser nula.");
-        String json = aJson(grabacion);
+        String json = aJson(grabacion, tipo);
         if (ruta.getParent() != null) {
             Files.createDirectories(ruta.getParent());
         }
@@ -45,21 +61,42 @@ public final class GrabacionRepository {
     }
 
     public static Grabacion cargar(Path ruta) throws IOException {
+        return leer(ruta).grabacion();
+    }
+
+    /** Lee la grabación y de qué pestaña es (si el archivo lo dice). */
+    public static Archivo leer(Path ruta) throws IOException {
         if (ruta == null) throw new IllegalArgumentException("La ruta no puede ser nula.");
         String contenido = Files.readString(ruta, StandardCharsets.UTF_8);
-        return desdeJson(contenido);
+        return new Archivo(desdeJson(contenido), tipoDe(contenido));
+    }
+
+    /** El "tipo" del JSON, o null si no está o no se reconoce (archivos de la versión 1). */
+    static TipoGrabacion tipoDe(String json) {
+        try {
+            Object raiz = new JsonParser(json).parse();
+            if (raiz instanceof Map<?, ?> m && m.get("tipo") instanceof String t) return TipoGrabacion.valueOf(t);
+        } catch (IOException | RuntimeException e) {
+            // Sin tipo: se trata como un archivo de la versión 1
+        }
+        return null;
     }
 
     /**
      * Serializa una grabación a formato JSON estructurado.
      */
     public static String aJson(Grabacion grabacion) {
+        return aJson(grabacion, null);
+    }
+
+    public static String aJson(Grabacion grabacion, TipoGrabacion tipo) {
         if (grabacion == null) {
             throw new IllegalArgumentException("La grabación no puede ser nula.");
         }
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
-        sb.append("  \"version\": 1,\n");
+        sb.append("  \"version\": ").append(VERSION).append(",\n");
+        if (tipo != null) sb.append("  \"tipo\": \"").append(tipo.name()).append("\",\n");
         sb.append("  \"duracionMs\": ").append(grabacion.duracionMs()).append(",\n");
         sb.append("  \"eventos\": [");
 

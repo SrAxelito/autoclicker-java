@@ -29,6 +29,24 @@ class RutinaTest {
     }
 
     @Test
+    void esperarColorComparaCadaCanalConTolerancia() {
+        Paso.EsperarColor c = new Paso.EsperarColor(1, 2, 0x804020, 10, false, 0);
+        assertTrue(c.coincide(0x804020));
+        assertTrue(c.coincide(0x8A4A16), "cada canal a 10 o menos");
+        assertFalse(c.coincide(0x8B4020), "rojo a 11");
+        assertFalse(c.coincide(-1), "sin poder leer no coincide");
+        assertTrue(c.listo(0x804020));
+        Paso.EsperarColor cambio = new Paso.EsperarColor(1, 2, 0x804020, 10, true, 5_000);
+        assertFalse(cambio.listo(0x804020));
+        assertTrue(cambio.listo(0xFFFFFF));
+        assertFalse(cambio.listo(-1), "sin poder leer no cuenta como cambio");
+        assertEquals("Esperar color #804020 en X: 1, Y: 2", c.descripcion());
+        assertEquals("Esperar a que cambie #804020 en X: 1, Y: 2 (máx. 5 s)", cambio.descripcion());
+        assertThrows(IllegalArgumentException.class, () -> new Paso.EsperarColor(0, 0, 0x1000000, 0, false, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Paso.EsperarColor(0, 0, 0, 256, false, 0));
+    }
+
+    @Test
     void rechazaPasosSinSentido() {
         assertThrows(IllegalArgumentException.class, () -> new Paso.Esperar(-1));
         assertThrows(IllegalArgumentException.class, () -> new Paso.MantenerTecla(W, 0));

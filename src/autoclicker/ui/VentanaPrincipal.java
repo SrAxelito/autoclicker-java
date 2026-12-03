@@ -46,6 +46,12 @@ public final class VentanaPrincipal extends JFrame {
     private final BarraLateral barra;
     private final Etiqueta tituloSeccion = new Etiqueta("", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 20f));
     private final Etiqueta descripcionSeccion = new Etiqueta("", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
+    /** Notificaciones del sistema y Discord al terminar. */
+    private final Avisos avisos;
+    /** Iniciar o detener a una hora, y suspender o apagar después. */
+    private final Programador programador;
+    /** Qué estaba en marcha la última vez, para notar lo que acaba de terminar. */
+    private boolean[] ocupadosAntes;
     /** Aparece al minimizar con algo en marcha (si está activado en Opciones). */
     private MiniPanel miniPanel;
     private final CardLayout tarjetas = new CardLayout();
@@ -82,6 +88,13 @@ public final class VentanaPrincipal extends JFrame {
         tecleador.setCondiciones(afk.condiciones());
         rutinas.setCondiciones(afk.condiciones());
         antiAfk.setCondiciones(afk.condiciones());
+        java.util.function.IntConsumer variacion = v -> {
+            clicker.setVariacion(v);
+            tecleador.setVariacion(v);
+            rutinas.setVariacion(v);
+            antiAfk.setVariacion(v);
+        };
+        variacion.accept(preferencias.cargarVariacion());
 
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
@@ -109,7 +122,12 @@ public final class VentanaPrincipal extends JFrame {
             pararTodo();
             guardarParametros();
         });
-        contenido.add(new PanelOpciones(preferencias, paradaEmergencia.selector(), afk, perfiles), TARJETA_OPCIONES);
+        avisos = new Avisos(preferencias, () -> bandeja);
+        programador = new Programador(preferencias, modos, this::pararTodo, avisos, this);
+        ocupadosAntes = new boolean[modos.size()];
+        AjustesSistema sistema = new AjustesSistema(preferencias, avisos);
+        contenido.add(new PanelOpciones(preferencias, paradaEmergencia.selector(), afk, perfiles, variacion,
+                avisos.controles(this), programador.controles(), sistema.controles()), TARJETA_OPCIONES);
 
         construirInterfaz();
         atajosDeTeclado();
@@ -127,7 +145,15 @@ public final class VentanaPrincipal extends JFrame {
         if (bandeja != null) {
             // El texto de la bandeja sigue al estado (que cambia con cada clic) una vez por segundo
             new Timer(1000, e -> actualizarBandeja()).start();
+            bandeja.setAlDetenerTodo(this::pararTodo);
         }
+        // Unos segundos después de abrir, para no demorar el arranque
+        Timer actualizaciones = new Timer(5_000, e -> sistema.revisarAlAbrir());
+        actualizaciones.setRepeats(false);
+        actualizaciones.start();
+        Timer horario = new Timer(15_000, e -> programador.revisar(java.time.LocalDateTime.now()));
+        horario.setInitialDelay(2_000);
+        horario.start();
         new Timer(500, e -> actualizarMiniPanel()).start();
 
         addWindowListener(new WindowAdapter() {
@@ -240,10 +266,25 @@ public final class VentanaPrincipal extends JFrame {
     /** Marca en la barra lo que está en marcha y actualiza atajos, bandeja y mini panel. */
     private void actualizarBloqueo() {
         // Varias cosas a la vez: las pestañas siguen activas aunque una esté trabajando
+        boolean algunoTerminoSolo = false;
+        boolean algunoTermino = false;
         for (int i = 0; i < modos.size(); i++) {
             ModoPanel m = modos.get(i);
-            barra.setActividad(i, !m.estaOcupado() ? BarraLateral.Actividad.LIBRE
+            boolean ocupado = m.estaOcupado();
+            barra.setActividad(i, !ocupado ? BarraLateral.Actividad.LIBRE
                     : m.estaGrabando() ? BarraLateral.Actividad.GRABANDO : BarraLateral.Actividad.ACTIVA);
+            if (ocupadosAntes != null && ocupadosAntes[i] && !ocupado) {
+                algunoTermino = true;
+                // Solo se avisa lo que terminó solo (repeticiones o límite de tiempo), no lo que detuvo el usuario
+                if (m.textoEstado().startsWith("Terminado")) {
+                    algunoTerminoSolo = true;
+                    avisos.enviar(m.titulo(), m.textoEstado());
+                }
+            }
+            if (ocupadosAntes != null) ocupadosAntes[i] = ocupado;
+        }
+        if (algunoTermino && algunoTerminoSolo && modos.stream().noneMatch(ModoPanel::estaOcupado)) {
+            programador.alTerminarTodoSolo();
         }
         actualizarAtajos();
         actualizarMiniPanel();

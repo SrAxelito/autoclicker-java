@@ -26,6 +26,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class RutinaService {
 
+    /** Cada cuánto se mira el color de un paso "Esperar color". */
+    static final long PASO_COLOR_MS = 50;
+
     private static final long PASO_REVISION_MS = 50;
     private static final long PAUSA_PRESION_MS = 15;
     private static final long PAUSA_DOBLE_CLIC_MS = 40;
@@ -58,6 +61,13 @@ public class RutinaService {
 
     public void setListener(EstadoListener listener) {
         this.listener = (listener != null) ? listener : EstadoListener.NINGUNO;
+    }
+
+    /** Porcentaje de variación aleatoria de los pasos "Esperar" (0 = siempre igual). */
+    private volatile int variacion;
+
+    public void setVariacion(int porcentaje) {
+        this.variacion = Math.max(0, Math.min(Variacion.MAXIMO, porcentaje));
     }
 
     public void setCondiciones(List<CondicionPausa> nuevas) {
@@ -164,7 +174,7 @@ public class RutinaService {
 
     private void hacer(Paso paso, FiltroMonitor filtro, Rutina rutina, int indice) throws InterruptedException {
         switch (paso) {
-            case Paso.Esperar e -> esperar(e.ms(), filtro, null, rutina, indice);
+            case Paso.Esperar e -> esperar(Variacion.aplicar(e.ms(), variacion, 0), filtro, null, rutina, indice);
             case Paso.Tecla t -> {
                 esperarSinPausa(filtro, rutina, indice);
                 Deque<Integer> pulsadas = Teclas.presionar(controles, t.tecla(), teclasSostenidas);
@@ -214,6 +224,7 @@ public class RutinaService {
                     sostenido.soltar();
                 }
             }
+            case Paso.EsperarColor c -> esperarColor(c, filtro, rutina, indice);
             case Paso.MoverMouse m -> {
                 esperarSinPausa(filtro, rutina, indice);
                 if (m.relativo()) {
@@ -223,6 +234,23 @@ public class RutinaService {
                     controles.mouseMove(m.x(), m.y());
                 }
             }
+        }
+    }
+
+    /**
+     * Mira el punto cada {@link #PASO_COLOR_MS} hasta que tenga (o deje de tener)
+     * el color, o hasta el máximo. El tiempo en pausa no cuenta para el máximo.
+     */
+    private void esperarColor(Paso.EsperarColor c, FiltroMonitor filtro, Rutina rutina, int indice)
+            throws InterruptedException {
+        long restanteNs = (c.maximoMs() > 0) ? TimeUnit.MILLISECONDS.toNanos(c.maximoMs()) : Long.MAX_VALUE;
+        while (corriendo.get()) {
+            esperarSinPausa(filtro, rutina, indice);
+            if (!corriendo.get() || c.listo(controles.colorEn(c.x(), c.y()))) return;
+            if (restanteNs <= 0) return;
+            long antes = System.nanoTime();
+            Espera.hasta(antes + TimeUnit.MILLISECONDS.toNanos(PASO_COLOR_MS), corriendo::get);
+            if (restanteNs != Long.MAX_VALUE) restanteNs -= System.nanoTime() - antes;
         }
     }
 

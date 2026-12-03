@@ -4,6 +4,7 @@ import autoclicker.modelo.Atajo;
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
+import autoclicker.modelo.Horario;
 import autoclicker.modelo.Posicion;
 import autoclicker.modelo.Velocidad;
 
@@ -101,6 +102,43 @@ public class PreferenciasRepository {
     /** Si al minimizar la ventana se esconde en la bandeja del sistema (activado por defecto). */
     public boolean cargarMinimizarABandeja() {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
+    }
+
+    /** Porcentaje de variación aleatoria de los tiempos (0 = desactivada). */
+    public int cargarVariacion() {
+        int v = prefs.getInt("variacion", 0);
+        return (v >= 0 && v <= 50) ? v : 0;
+    }
+
+    public void guardarVariacion(int porcentaje) {
+        prefs.putInt("variacion", porcentaje);
+        guardar();
+    }
+
+    /** Una hora programada (iniciar o detener), guardada con su prefijo. */
+    public Horario cargarHorario(String prefijo) {
+        try {
+            return new Horario(prefs.getBoolean(prefijo + ".activo", false),
+                    prefs.getInt(prefijo + ".hora", 0), prefs.getInt(prefijo + ".minuto", 0));
+        } catch (IllegalArgumentException e) {
+            return Horario.NINGUNO;
+        }
+    }
+
+    public void guardarHorario(String prefijo, Horario horario) {
+        prefs.putBoolean(prefijo + ".activo", horario.activo());
+        prefs.putInt(prefijo + ".hora", horario.hora());
+        prefs.putInt(prefijo + ".minuto", horario.minuto());
+        guardar();
+    }
+
+    public boolean cargarBooleano(String clave, boolean predeterminado) {
+        return prefs.getBoolean(clave, predeterminado);
+    }
+
+    public void guardarBooleano(String clave, boolean valor) {
+        prefs.putBoolean(clave, valor);
+        guardar();
     }
 
     /** Si al minimizar con algo en marcha se muestra el mini panel flotante. */

@@ -146,6 +146,16 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
     }
 
     @Override
+    public boolean sePuedeProgramar() {
+        return true;
+    }
+
+    @Override
+    public void iniciarProgramado() {
+        if (!estaOcupado()) iniciar();
+    }
+
+    @Override
     public void guardarParametros() {
         preferencias.guardarConfiguracionTecleo(leerConfiguracionParaGuardar());
         preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());

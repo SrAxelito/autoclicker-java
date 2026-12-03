@@ -39,7 +39,7 @@ COMUNES=(--type app-image --input build/app --main-jar AutoClicker.jar --main-cl
          --name AutoClicker --app-version "$VERSION" --vendor "AutoClicker Java"
          --description "Autoclicker y grabador de acciones" --dest build/salida
          # Solo los módulos de Java que usa el programa (la app pesa casi la mitad)
-         --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata,jdk.unsupported"
+         --add-modules "java.desktop,java.prefs,java.logging,java.net.http,jdk.localedata,jdk.unsupported"
          # Poca memoria: un recolector simple y un tope de 128 MB (el programa usa unos pocos MB)
          --java-options "-XX:+UseSerialGC -Xmx128m"
          --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es")

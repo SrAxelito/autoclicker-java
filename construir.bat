@@ -41,7 +41,7 @@ echo Generando la aplicacion para Windows (incluye Java)...
 jpackage --type app-image --input build\app --main-jar AutoClicker.jar --main-class autoclicker.Main ^
     --name AutoClicker --app-version %VERSION% --vendor "AutoClicker Java" ^
     --description "Autoclicker y grabador de acciones" --icon recursos\icono.ico ^
-    --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata,jdk.unsupported" ^
+    --add-modules "java.desktop,java.prefs,java.logging,java.net.http,jdk.localedata,jdk.unsupported" ^
     --java-options "-XX:+UseSerialGC -Xmx128m" ^
     --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es" ^
     --dest build\salida || goto error

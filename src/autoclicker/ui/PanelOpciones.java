@@ -1,6 +1,7 @@
 package autoclicker.ui;
 
 import autoclicker.RegistroErrores;
+import autoclicker.servicio.Variacion;
 import autoclicker.servicio.VentanasSistema;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.ui.componentes.BotonModerno;
@@ -29,7 +30,8 @@ final class PanelOpciones extends JPanel {
      *                       que es quien registra el atajo)
      */
     PanelOpciones(PreferenciasRepository preferencias, JComponent selectorParada,
-                  AjustesAfk afk, GestorPerfiles perfiles) {
+                  AjustesAfk afk, GestorPerfiles perfiles, java.util.function.IntConsumer alCambiarVariacion,
+                  JComponent controlesAvisos, JComponent controlesProgramar, JComponent controlesSistema) {
         super(new BorderLayout());
         setOpaque(false);
         JPanel raiz = new JPanel(new GridBagLayout());
@@ -50,6 +52,24 @@ final class PanelOpciones extends JPanel {
                 "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
 
         PanelTarjeta tarjetaAfk = tarjetaAfk(afk);
+
+        Integer[] porcentajes = java.util.Arrays.stream(Variacion.OPCIONES).boxed().toArray(Integer[]::new);
+        String[] textos = java.util.Arrays.stream(Variacion.OPCIONES)
+                .mapToObj(v -> v == 0 ? "Siempre igual" : "± " + v + " %").toArray(String[]::new);
+        ControlSegmentado<Integer> selectorVariacion = new ControlSegmentado<>(porcentajes, textos);
+        int actual = preferencias.cargarVariacion();
+        selectorVariacion.setSeleccion(java.util.Arrays.stream(Variacion.OPCIONES).anyMatch(v -> v == actual) ? actual : 0);
+        selectorVariacion.alCambiar(v -> {
+            preferencias.guardarVariacion(v);
+            alCambiarVariacion.accept(v);
+        });
+        PanelTarjeta tarjetaVariacion = Diseno.tarjeta("Variación de tiempos", selectorVariacion,
+                "Alarga o acorta un poco cada intervalo y cada espera, para un ritmo menos regular");
+
+        PanelTarjeta tarjetaProgramar = Diseno.tarjeta("Programar", controlesProgramar,
+                "Antes de apagar o suspender hay una cuenta atrás de 60 s que se puede cancelar");
+        PanelTarjeta tarjetaAvisos = Diseno.tarjeta("Avisos", controlesAvisos,
+                "Cuando algo termina solo (repeticiones o límite de tiempo) o pasa algo programado");
 
         PanelTarjeta tarjetaPerfiles = Diseno.tarjeta("Perfiles", perfiles.botones(),
                 "Guarda los ajustes por juego, o empieza con una plantilla");
@@ -80,13 +100,20 @@ final class PanelOpciones extends JPanel {
         PanelTarjeta tarjetaMini = Diseno.tarjeta("Mini panel flotante", selectorMini,
                 "Al minimizar con algo en marcha: un recuadro siempre visible con el estado y Detener");
 
+        PanelTarjeta tarjetaSistema = Diseno.tarjeta("Sistema", controlesSistema,
+                "Se mira una vez al día al abrir; nada se descarga sin que lo pidas");
+
         int fila = 0;
         agregar(raiz, tarjetaTema, fila++, 0);
         agregar(raiz, tarjetaParada, fila++, 12);
         agregar(raiz, tarjetaAfk, fila++, 12);
+        agregar(raiz, tarjetaVariacion, fila++, 12);
+        agregar(raiz, tarjetaProgramar, fila++, 12);
+        agregar(raiz, tarjetaAvisos, fila++, 12);
         agregar(raiz, tarjetaPerfiles, fila++, 12);
         if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, fila++, 12);
         agregar(raiz, tarjetaMini, fila++, 12);
+        agregar(raiz, tarjetaSistema, fila++, 12);
         agregar(raiz, tarjetaSoporte, fila, 12);
 
         add(new PanelDesplazable(raiz), BorderLayout.CENTER);
