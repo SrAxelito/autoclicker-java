@@ -2,6 +2,7 @@ package autoclicker.servicio;
 
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
+import autoclicker.modelo.Posicion;
 
 import java.awt.AWTException;
 import java.awt.Robot;
@@ -25,6 +26,10 @@ import java.util.function.Function;
  * pasarse ligeramente, el promedio se mantiene exacto y no se acumula atraso.
  * Si un clic se retrasa más allá del siguiente instante límite, se reprograma desde
  * el momento actual en vez de disparar clics en ráfaga para recuperar.
+ *
+ * Si la configuración tiene una posición fija, el cursor se lleva a ese punto
+ * antes de cada clic y el filtro de monitor no se aplica (el clic siempre cae
+ * en el punto elegido, esté donde esté el cursor).
  *
  * El progreso no se notifica clic a clic: quien lo muestre debe consultar
  * {@link #clicsHechos()} cada cierto tiempo. El listener solo recibe avisos
@@ -138,10 +143,12 @@ public class ClickerService {
             long intervaloNs = TimeUnit.MILLISECONDS.toNanos(config.intervaloMs());
             long siguiente = System.nanoTime();   // instante en que debe empezar el próximo clic
 
-            UbicacionCursor ubicacion = (config.monitor() >= 0)
-                    ? creadorUbicacion.apply(config.monitor())
+            int monitor = monitorEfectivo(config);
+            UbicacionCursor ubicacion = (monitor >= 0)
+                    ? creadorUbicacion.apply(monitor)
                     : () -> true;
-            FiltroMonitor filtro = new FiltroMonitor(config.monitor(), ubicacion);
+            FiltroMonitor filtro = new FiltroMonitor(monitor, ubicacion);
+            Posicion posicion = config.posicion();
 
             while (corriendo.get() && (config.esInfinito() || hechos < config.maxClics())) {
                 FiltroMonitor.Decision decision = filtro.evaluar(System.nanoTime());
@@ -162,6 +169,7 @@ public class ClickerService {
                     siguiente = System.nanoTime();
                 }
 
+                if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
                 clic(mascara, pausaPresionMs);
                 if (config.dobleClic()) {
                     if (pausaDobleMs > 0) Thread.sleep(pausaDobleMs);
@@ -204,6 +212,11 @@ public class ClickerService {
         } finally {
             robot.mouseRelease(mascara);   // aunque se detenga a mitad, el botón nunca queda presionado
         }
+    }
+
+    /** Con posición fija el monitor no importa: el clic siempre va al punto elegido. */
+    static int monitorEfectivo(ConfiguracionClics config) {
+        return config.usaPosicionFija() ? ConfiguracionClics.TODOS_LOS_MONITORES : config.monitor();
     }
 
     /**
