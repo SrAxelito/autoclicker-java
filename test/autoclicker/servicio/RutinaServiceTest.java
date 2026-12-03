@@ -137,4 +137,39 @@ class RutinaServiceTest {
         s.detener();
         fin.esperar();
     }
+
+    @Test
+    void esperarColorSigueCuandoApareceElColor() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger lecturas = new java.util.concurrent.atomic.AtomicInteger();
+        controles.color = () -> lecturas.incrementAndGet() < 4 ? 0x000000 : 0xFF0000;
+        servicio().iniciar(new Rutina("r", List.of(
+                new Paso.EsperarColor(5, 5, 0xFF0000, 0, false, 0),
+                new Paso.Tecla(E)), 1), 0);
+        assertEquals("Terminado — 1 vuelta", fin.esperar());
+        assertTrue(lecturas.get() >= 4);
+        assertEquals(1, controles.contar("tecla+ " + KeyEvent.VK_E));
+    }
+
+    @Test
+    void esperarColorSigueIgualAlPasarElMaximo() throws Exception {
+        controles.color = () -> 0x000000;
+        long antes = System.nanoTime();
+        servicio().iniciar(new Rutina("r", List.of(
+                new Paso.EsperarColor(5, 5, 0xFF0000, 0, false, 200),
+                new Paso.Tecla(E)), 1), 0);
+        fin.esperar();
+        assertTrue(System.nanoTime() - antes >= 180_000_000L);
+        assertEquals(1, controles.contar("tecla+ " + KeyEvent.VK_E));
+    }
+
+    @Test
+    void conVariacionLasEsperasCambianPeroQuedanEnElRango() throws Exception {
+        RutinaService s = servicio();
+        s.setVariacion(25);
+        long antes = System.nanoTime();
+        s.iniciar(new Rutina("r", List.of(new Paso.Esperar(200)), 1), 0);
+        fin.esperar();
+        long ms = (System.nanoTime() - antes) / 1_000_000;
+        assertTrue(ms >= 145 && ms < 600, "duró " + ms + " ms");
+    }
 }

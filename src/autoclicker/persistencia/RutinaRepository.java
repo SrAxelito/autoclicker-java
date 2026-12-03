@@ -130,6 +130,15 @@ public final class RutinaRepository {
                     p.setProperty(k + "tipo", "ESPERAR");
                     p.setProperty(k + "ms", String.valueOf(e.ms()));
                 }
+                case Paso.EsperarColor c -> {
+                    p.setProperty(k + "tipo", "ESPERAR_COLOR");
+                    p.setProperty(k + "x", String.valueOf(c.x()));
+                    p.setProperty(k + "y", String.valueOf(c.y()));
+                    p.setProperty(k + "color", c.colorHex());
+                    p.setProperty(k + "tolerancia", String.valueOf(c.tolerancia()));
+                    p.setProperty(k + "cambie", String.valueOf(c.cambie()));
+                    p.setProperty(k + "maximoMs", String.valueOf(c.maximoMs()));
+                }
                 case Paso.MoverMouse m -> {
                     p.setProperty(k + "tipo", "MOVER");
                     p.setProperty(k + "x", String.valueOf(m.x()));
@@ -158,6 +167,10 @@ public final class RutinaRepository {
                 case "TECLA" -> new Paso.Tecla(leerTecla(p, k));
                 case "MANTENER_TECLA" -> new Paso.MantenerTecla(leerTecla(p, k), largo(p, k + "ms"));
                 case "ESPERAR" -> new Paso.Esperar(largo(p, k + "ms"));
+                case "ESPERAR_COLOR" -> new Paso.EsperarColor(entero(p, k + "x"), entero(p, k + "y"),
+                        Integer.parseInt(p.getProperty(k + "color", "").replace("#", ""), 16),
+                        entero(p, k + "tolerancia"), Boolean.parseBoolean(p.getProperty(k + "cambie")),
+                        largo(p, k + "maximoMs"));
                 case "MOVER" -> new Paso.MoverMouse(entero(p, k + "x"), entero(p, k + "y"),
                         Boolean.parseBoolean(p.getProperty(k + "relativo")));
                 default -> throw new IllegalArgumentException("Paso desconocido: " + tipo);

@@ -31,7 +31,8 @@ class RutinaRepositoryTest {
                 new Paso.MantenerTecla(CTRL_E, 1_200),
                 new Paso.Esperar(2_500),
                 new Paso.MoverMouse(-40, 5, true),
-                new Paso.MoverMouse(800, 600, false)), 7);
+                new Paso.MoverMouse(800, 600, false),
+                new Paso.EsperarColor(10, 20, 0x3A7FFF, 25, true, 30_000)), 7);
     }
 
     @Test

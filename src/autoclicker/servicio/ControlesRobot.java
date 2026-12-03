@@ -54,4 +54,9 @@ public final class ControlesRobot implements Controles {
         actividad.tecla(codigo, System.nanoTime());
         robot.keyRelease(codigo);
     }
+
+    @Override
+    public int colorEn(int x, int y) {
+        return robot.getPixelColor(x, y).getRGB() & 0xFFFFFF;
+    }
 }

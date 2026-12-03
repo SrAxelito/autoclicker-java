@@ -81,6 +81,13 @@ public class TecleadorService {
     /** Otras razones para pausar (usuario presente, ventana del juego); se leen al iniciar cada sesión. */
     private volatile List<CondicionPausa> condiciones = List.of();
 
+    /** Porcentaje de variación aleatoria del intervalo (0 = siempre igual). */
+    private volatile int variacion;
+
+    public void setVariacion(int porcentaje) {
+        this.variacion = Math.max(0, Math.min(Variacion.MAXIMO, porcentaje));
+    }
+
     public void setCondiciones(List<CondicionPausa> nuevas) {
         this.condiciones = (nuevas != null) ? List.copyOf(nuevas) : List.of();
     }
@@ -240,7 +247,7 @@ public class TecleadorService {
 
             if (!config.esInfinito() && hechos >= config.repeticiones()) break;
 
-            siguiente += intervaloNs;
+            siguiente += Variacion.aplicar(intervaloNs, variacion, TimeUnit.MILLISECONDS.toNanos(ConfiguracionTecleo.INTERVALO_MINIMO_MS));
             if (siguiente - System.nanoTime() > 0) {
                 esperarHasta(cronometro.sinPasarDelLimite(siguiente));
             } else {

@@ -28,4 +28,9 @@ public interface Controles {
     default java.awt.Point posicionMouse() {
         return null;
     }
+
+    /** Color del punto (x, y) de la pantalla como 0xRRGGBB, o -1 si no se puede leer. */
+    default int colorEn(int x, int y) {
+        return -1;
+    }
 }

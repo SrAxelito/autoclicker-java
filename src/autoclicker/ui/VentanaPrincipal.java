@@ -82,6 +82,13 @@ public final class VentanaPrincipal extends JFrame {
         tecleador.setCondiciones(afk.condiciones());
         rutinas.setCondiciones(afk.condiciones());
         antiAfk.setCondiciones(afk.condiciones());
+        java.util.function.IntConsumer variacion = v -> {
+            clicker.setVariacion(v);
+            tecleador.setVariacion(v);
+            rutinas.setVariacion(v);
+            antiAfk.setVariacion(v);
+        };
+        variacion.accept(preferencias.cargarVariacion());
 
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
@@ -109,7 +116,7 @@ public final class VentanaPrincipal extends JFrame {
             pararTodo();
             guardarParametros();
         });
-        contenido.add(new PanelOpciones(preferencias, paradaEmergencia.selector(), afk, perfiles), TARJETA_OPCIONES);
+        contenido.add(new PanelOpciones(preferencias, paradaEmergencia.selector(), afk, perfiles, variacion), TARJETA_OPCIONES);
 
         construirInterfaz();
         atajosDeTeclado();

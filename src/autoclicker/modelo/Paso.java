@@ -77,4 +77,51 @@ public sealed interface Paso {
                     : "Mover el mouse a X: " + x + ", Y: " + y;
         }
     }
+
+    /**
+     * Esperar a que un punto de la pantalla tenga un color (o a que deje de
+     * tenerlo): por ejemplo, a que se hunda el corcho al pescar.
+     *
+     * @param rgb        color como 0xRRGGBB
+     * @param tolerancia cuánto puede diferir cada canal (0 = exacto, 255 = cualquiera)
+     * @param cambie     true: esperar a que el punto deje de tener ese color
+     * @param maximoMs   si pasa este tiempo, se sigue igual (0 = esperar sin límite)
+     */
+    record EsperarColor(int x, int y, int rgb, int tolerancia, boolean cambie, long maximoMs) implements Paso {
+        public static final int TOLERANCIA_MAXIMA = 255;
+
+        public EsperarColor {
+            if (rgb < 0 || rgb > 0xFFFFFF) throw new IllegalArgumentException("Color no válido.");
+            if (tolerancia < 0 || tolerancia > TOLERANCIA_MAXIMA) {
+                throw new IllegalArgumentException("La tolerancia va de 0 a " + TOLERANCIA_MAXIMA + ".");
+            }
+            if (maximoMs < 0) throw new IllegalArgumentException("El tiempo máximo no puede ser negativo.");
+        }
+
+        /** Si el color leído cuenta como "el color" (cada canal dentro de la tolerancia). */
+        public boolean coincide(int leido) {
+            if (leido < 0) return false;
+            for (int desplazamiento = 0; desplazamiento <= 16; desplazamiento += 8) {
+                int a = (rgb >> desplazamiento) & 0xFF;
+                int b = (leido >> desplazamiento) & 0xFF;
+                if (Math.abs(a - b) > tolerancia) return false;
+            }
+            return true;
+        }
+
+        /** Si ya se puede seguir con este color leído. */
+        public boolean listo(int leido) {
+            return cambie ? (leido >= 0 && !coincide(leido)) : coincide(leido);
+        }
+
+        public String colorHex() {
+            return String.format(Locale.ROOT, "#%06X", rgb);
+        }
+
+        @Override public String descripcion() {
+            String donde = " en X: " + x + ", Y: " + y;
+            String hasta = (maximoMs > 0) ? " (máx. " + Rutina.tiempo(maximoMs) + ")" : "";
+            return (cambie ? "Esperar a que cambie " + colorHex() : "Esperar color " + colorHex()) + donde + hasta;
+        }
+    }
 }
