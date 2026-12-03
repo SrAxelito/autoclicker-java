@@ -25,7 +25,7 @@ javac --release 21 -encoding UTF-8 -cp "lib/$JNH" -d build/clases -sourcepath sr
 # AutoClicker, para que cualquiera pueda reemplazarlo. Class-Path le dice a
 # Java que lo busque junto a AutoClicker.jar.
 echo "Armando AutoClicker.jar..."
-printf 'Main-Class: autoclicker.Main\nClass-Path: %s\n' "$JNH" > build/MANIFEST.MF
+printf 'Main-Class: autoclicker.Main\nClass-Path: %s\nImplementation-Version: %s\n' "$JNH" "$VERSION" > build/MANIFEST.MF
 jar cfm build/app/AutoClicker.jar build/MANIFEST.MF -C build/clases .
 cp "lib/$JNH" LICENSE build/app/
 cp -R licencias build/app/
@@ -39,6 +39,8 @@ COMUNES=(--type app-image --input build/app --main-jar AutoClicker.jar --main-cl
          --description "Autoclicker y grabador de acciones" --dest build/salida
          # Solo los módulos de Java que usa el programa (la app pesa casi la mitad)
          --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata"
+         # Poca memoria: un recolector simple y un tope de 128 MB (el programa usa unos pocos MB)
+         --java-options "-XX:+UseSerialGC -Xmx128m"
          --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es")
 
 if [ "$(uname -s)" = "Darwin" ]; then

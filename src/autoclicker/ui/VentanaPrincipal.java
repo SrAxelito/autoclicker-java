@@ -185,6 +185,14 @@ public final class VentanaPrincipal extends JFrame {
         new DialogoOpciones(this, preferencias, paradaEmergencia.selector()).setVisible(true);
     }
 
+    /** Muestra la ventana al frente (también si estaba en la bandeja). La usa una segunda instancia. */
+    public void traerAlFrente() {
+        setVisible(true);
+        setExtendedState(getExtendedState() & ~Frame.ICONIFIED);
+        toFront();
+        requestFocus();
+    }
+
     /** Parada de emergencia: detiene lo que esté en marcha en cualquier pestaña. */
     private void pararTodo() {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();

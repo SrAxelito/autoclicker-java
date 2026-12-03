@@ -1,5 +1,6 @@
 package autoclicker.ui;
 
+import autoclicker.RegistroErrores;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.ControlSegmentado;
@@ -11,6 +12,7 @@ import autoclicker.ui.tema.PreferenciaTema;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import java.awt.datatransfer.StringSelection;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 
@@ -53,6 +55,15 @@ public final class DialogoOpciones extends JDialog {
         PanelTarjeta tarjetaParada = Diseno.tarjeta("Parada de emergencia", selectorParada,
                 "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
 
+        BotonModerno copiarBtn = new BotonModerno("Copiar información para soporte", BotonModerno.Variante.SECUNDARIO);
+        copiarBtn.addActionListener(e -> {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
+                    new StringSelection(RegistroErrores.informeParaSoporte(60)), null);
+            copiarBtn.setText("Copiado: pégalo al pedir ayuda");
+        });
+        PanelTarjeta tarjetaSoporte = Diseno.tarjeta("Ayuda (versión " + RegistroErrores.version() + ")",
+                copiarBtn, "Versión, sistema y los últimos errores registrados");
+
         PanelTarjeta tarjetaBandeja = null;
         if (IconoBandeja.esCompatible()) {
             ControlSegmentado<Boolean> selectorBandeja = new ControlSegmentado<>(
@@ -71,7 +82,8 @@ public final class DialogoOpciones extends JDialog {
         agregar(raiz, tarjetaTema, 2, 18);
         agregar(raiz, tarjetaParada, 3, 12);
         if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 4, 12);
-        agregar(raiz, listo, 5, 18);
+        agregar(raiz, tarjetaSoporte, 5, 12);
+        agregar(raiz, listo, 6, 18);
 
         // Esc cierra la ventana
         getRootPane().registerKeyboardAction(e -> dispose(),
