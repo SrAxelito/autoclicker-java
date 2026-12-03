@@ -1,11 +1,13 @@
 package autoclicker.ui.tema;
 
+import javax.swing.SwingUtilities;
 import java.awt.*;
 import java.awt.font.TextAttribute;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ScheduledExecutorService;
 
 /**
  * Tema activo, tipografía y medidas de la interfaz.
@@ -33,6 +35,36 @@ public final class Tema {
         if (nuevo == null || nuevo == actual) return;
         actual = nuevo;
         oyentes.forEach(Runnable::run);
+    }
+
+    private static volatile PreferenciaTema preferencia = PreferenciaTema.CLARO;
+    private static ScheduledExecutorService revisorSistema;
+
+    /** La preferencia elegida (Sistema, Claro u Oscuro). */
+    public static PreferenciaTema preferencia() {
+        return preferencia;
+    }
+
+    /**
+     * Aplica la preferencia del usuario. Con "Sistema" mira ahora el modo del
+     * sistema operativo y sigue sus cambios mientras la preferencia no cambie.
+     * Se llama desde el hilo de Swing.
+     */
+    public static synchronized void aplicarPreferencia(PreferenciaTema nueva) {
+        preferencia = (nueva != null) ? nueva : PreferenciaTema.CLARO;
+        if (revisorSistema != null) {
+            revisorSistema.shutdownNow();
+            revisorSistema = null;
+        }
+        if (preferencia == PreferenciaTema.SISTEMA) {
+            boolean oscuro = ModoOscuroSistema.estaActivo();
+            aplicar(preferencia.resolver(oscuro));
+            revisorSistema = ModoOscuroSistema.seguir(oscuro, ahora -> SwingUtilities.invokeLater(() -> {
+                if (preferencia == PreferenciaTema.SISTEMA) aplicar(PreferenciaTema.SISTEMA.resolver(ahora));
+            }));
+        } else {
+            aplicar(preferencia.resolver(false));
+        }
     }
 
     /** Se ejecuta cada vez que cambia el tema. */

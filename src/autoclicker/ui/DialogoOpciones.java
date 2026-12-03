@@ -7,7 +7,7 @@ import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.PanelFondo;
 import autoclicker.ui.componentes.PanelTarjeta;
 import autoclicker.ui.tema.Tema;
-import autoclicker.ui.tema.TemaVisual;
+import autoclicker.ui.tema.PreferenciaTema;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -35,16 +35,16 @@ public final class DialogoOpciones extends JDialog {
         Etiqueta subtitulo = new Etiqueta("Personaliza cómo se ve la aplicación",
                 Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
 
-        ControlSegmentado<TemaVisual> selectorTema = new ControlSegmentado<>(TemaVisual.values());
-        selectorTema.setSeleccion(Tema.actual());
+        ControlSegmentado<PreferenciaTema> selectorTema = new ControlSegmentado<>(PreferenciaTema.values());
+        selectorTema.setSeleccion(Tema.preferencia());
         selectorTema.alCambiar(tema -> {
-            Tema.aplicar(tema);
+            Tema.aplicarPreferencia(tema);
             preferencias.guardarTema(tema.name());
             repaint();
         });
 
-        PanelTarjeta tarjetaTema = new PanelTarjeta("Tema");
-        tarjetaTema.getContenido().add(selectorTema, BorderLayout.NORTH);
+        PanelTarjeta tarjetaTema = Diseno.tarjeta("Tema", selectorTema,
+                "Sistema sigue el modo claro u oscuro del equipo");
 
         PanelTarjeta tarjetaBandeja = null;
         if (IconoBandeja.esCompatible()) {

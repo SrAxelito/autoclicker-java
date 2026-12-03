@@ -44,6 +44,11 @@ public final class IndicadorEstado extends JComponent {
         }
     }
 
+    /** El texto que se está mostrando. */
+    public String getTexto() {
+        return texto;
+    }
+
     public void setEstado(String nuevoTexto, Tono nuevoTono) {
         if (nuevoTono == Tono.INACTIVO) progreso = -1;
         texto = nuevoTexto;

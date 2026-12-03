@@ -54,7 +54,6 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
 
     private final BotonModerno iniciarBtn = new BotonModerno("Iniciar", BotonModerno.Variante.PRIMARIO);
     private final BotonModerno detenerBtn = new BotonModerno("Detener", BotonModerno.Variante.PELIGRO);
-    private final IndicadorEstado estado = new IndicadorEstado();
     private final Timer relojProgreso = new Timer(REFRESCO_PROGRESO_MS, e -> mostrarProgreso());
     /** Configuración de la sesión en marcha (o de la última), para calcular el progreso. */
     private ConfiguracionTecleo sesion;
