@@ -470,4 +470,22 @@ class PreferenciasRepositoryTest {
         assertEquals(List.of(new Posicion(1, 2), new Posicion(-3, 4)), PreferenciasRepository.leerPuntos("1,2; -3,4;"));
         assertEquals("1,2;-3,4", PreferenciasRepository.escribirPuntos(List.of(new Posicion(1, 2), new Posicion(-3, 4))));
     }
+
+    @Test
+    void losAjustesAfkSeGuardanYTienenValoresSeguros() {
+        assertFalse(repositorio.cargarPausaAlVolver());
+        assertEquals(5, repositorio.cargarSegundosParaReanudar());
+        assertTrue(repositorio.cargarVentanaJuego().isEmpty());
+
+        repositorio.guardarPausaAlVolver(true, 12);
+        repositorio.guardarVentanaJuego("  Minecraft ");
+        assertTrue(repositorio.cargarPausaAlVolver());
+        assertEquals(12, repositorio.cargarSegundosParaReanudar());
+        assertEquals(Optional.of("Minecraft"), repositorio.cargarVentanaJuego());
+
+        repositorio.guardarVentanaJuego("");
+        assertTrue(repositorio.cargarVentanaJuego().isEmpty());
+        nodo.putInt("afk.segundosParaReanudar", -4);
+        assertEquals(5, repositorio.cargarSegundosParaReanudar());
+    }
 }

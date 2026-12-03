@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-JNH="lib/jnativehook-2.2.2.jar"
+# Librerías del programa (separadas con ":")
+JNH="lib/jnativehook-2.2.2.jar:lib/jna-5.18.1.jar"
 JUNIT_VERSION="1.11.4"
 JUNIT="lib/pruebas/junit-platform-console-standalone-$JUNIT_VERSION.jar"
 JUNIT_URL="https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/$JUNIT_VERSION/junit-platform-console-standalone-$JUNIT_VERSION.jar"

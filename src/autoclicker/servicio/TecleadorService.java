@@ -9,6 +9,7 @@ import java.awt.event.KeyEvent;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Set;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -75,6 +76,13 @@ public class TecleadorService {
     public TecleadorService(Controles controles, Function<Integer, UbicacionCursor> creadorUbicacion) {
         this.controles = controles;
         this.creadorUbicacion = (creadorUbicacion != null) ? creadorUbicacion : UbicacionCursorAwt::new;
+    }
+
+    /** Otras razones para pausar (usuario presente, ventana del juego); se leen al iniciar cada sesión. */
+    private volatile List<CondicionPausa> condiciones = List.of();
+
+    public void setCondiciones(List<CondicionPausa> nuevas) {
+        this.condiciones = (nuevas != null) ? List.copyOf(nuevas) : List.of();
     }
 
     public void setListener(EstadoListener listener) {
@@ -173,7 +181,8 @@ public class TecleadorService {
             UbicacionCursor ubicacion = (config.monitor() >= 0)
                     ? creadorUbicacion.apply(config.monitor())
                     : () -> true;
-            FiltroMonitor filtro = new FiltroMonitor(config.monitor(), ubicacion);
+            FiltroMonitor filtro = new FiltroMonitor(config.monitor(), ubicacion,
+                    FiltroMonitor.ESPERA_REANUDACION_NS, condiciones);
 
             cronometro.empezar(config.limiteMinutos(), System.nanoTime());
             while (corriendo.get() && (config.esInfinito() || hechos < config.repeticiones())
