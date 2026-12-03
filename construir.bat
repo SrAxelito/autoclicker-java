@@ -1,12 +1,13 @@
 @echo off
 setlocal
-rem Uso: construir.bat [version]      Ejemplo: construir.bat 1.8.0
+rem Uso: construir.bat [version]      Ejemplo: construir.bat 1.9.0
+rem Sin version se usa la del archivo VERSION.
 
 rem Trabaja siempre desde la carpeta de este archivo, se ejecute desde donde se ejecute.
 cd /d "%~dp0"
 
 set VERSION=%~1
-if "%VERSION%"=="" set VERSION=1.8.0
+if "%VERSION%"=="" set /p VERSION=<VERSION
 set JNH=jnativehook-2.2.2.jar
 set NOMBRE=AutoClicker-%VERSION%
 

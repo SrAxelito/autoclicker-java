@@ -153,18 +153,12 @@ public class ReproductorService {
         }
     }
 
-    /** Espera con precisión de milisegundos: duerme lo grueso y afina al final. */
+    /**
+     * Espera hasta el momento indicado de la repetición durmiendo el hilo, sin
+     * espera activa: así reproducir una grabación no ocupa un núcleo del procesador.
+     */
     private void esperarHasta(long inicioNanos, long milisegundos) throws InterruptedException {
-        long objetivo = inicioNanos + milisegundos * 1_000_000L;
-        while (corriendo.get()) {
-            long falta = objetivo - System.nanoTime();
-            if (falta <= 0) return;
-            if (falta > 2_000_000L) {
-                Thread.sleep((falta - 1_000_000L) / 1_000_000L);
-            } else {
-                Thread.onSpinWait();
-            }
-        }
+        Espera.hasta(inicioNanos + milisegundos * 1_000_000L, corriendo::get);
     }
 
     /** Suelta todo lo que haya quedado presionado, por si se detuvo a mitad. */

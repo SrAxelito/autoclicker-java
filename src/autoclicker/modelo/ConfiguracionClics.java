@@ -12,6 +12,7 @@ import java.util.Objects;
  * @param boton           botón del mouse a presionar
  * @param dobleClic       si cada clic debe ser doble
  * @param monitor         monitor objetivo (-1 = todos, 0 = Monitor 1, etc.)
+ * @param posicion        punto fijo donde hacer clic; null = donde esté el cursor
  */
 public record ConfiguracionClics(
         long intervaloMs,
@@ -19,7 +20,8 @@ public record ConfiguracionClics(
         int esperaSegundos,
         BotonMouse boton,
         boolean dobleClic,
-        int monitor) {
+        int monitor,
+        Posicion posicion) {
 
     public static final long INTERVALO_MINIMO_MS = 10;
     public static final long INTERVALO_MINIMO_DOBLE_MS = 20;
@@ -27,6 +29,11 @@ public record ConfiguracionClics(
 
     public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton, boolean dobleClic) {
         this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, TODOS_LOS_MONITORES);
+    }
+
+    public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton,
+                              boolean dobleClic, int monitor) {
+        this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, null);
     }
 
     public ConfiguracionClics {
@@ -50,5 +57,15 @@ public record ConfiguracionClics(
 
     public boolean esInfinito() {
         return maxClics == 0;
+    }
+
+    /** true si los clics van a un punto fijo en vez de a la posición del cursor. */
+    public boolean usaPosicionFija() {
+        return posicion != null;
+    }
+
+    /** La misma configuración, con otro punto fijo (null = donde esté el cursor). */
+    public ConfiguracionClics conPosicion(Posicion nueva) {
+        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, nueva);
     }
 }

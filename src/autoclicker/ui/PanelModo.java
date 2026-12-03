@@ -16,6 +16,8 @@ import java.awt.GridBagLayout;
  * se desplazan cuando no caben, y el pie (estado y botones) queda siempre a
  * la vista.
  */
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
 abstract class PanelModo extends JPanel implements ModoPanel {
 
     private final JPanel zonaOpciones = zona();

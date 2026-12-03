@@ -10,7 +10,9 @@ import java.awt.geom.RoundRectangle2D;
 /**
  * Botón plano con esquinas redondeadas y efecto al pasar el mouse.
  */
-public class BotonModerno extends JButton {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class BotonModerno extends JButton {
 
     public enum Variante { PRIMARIO, SECUNDARIO, PELIGRO }
 

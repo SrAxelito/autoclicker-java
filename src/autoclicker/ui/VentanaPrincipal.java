@@ -23,7 +23,9 @@ import java.util.List;
  * Ventana principal: encabezado, pestañas para cambiar de modo y el
  * contenido del modo elegido.
  */
-public class VentanaPrincipal extends JFrame {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class VentanaPrincipal extends JFrame {
 
     private static final int ANCHO_MINIMO = 550;
     /** Lo más baja que se puede dejar la ventana: caben el encabezado, el pie y un poco de las opciones. */
@@ -38,6 +40,8 @@ public class VentanaPrincipal extends JFrame {
     private final JPanel contenido = new JPanel(tarjetas);
     private final BotonEngranaje opcionesBtn = new BotonEngranaje();
     private final JLabel logo = new JLabel();
+    /** null si el sistema no tiene bandeja. */
+    private IconoBandeja bandeja;
 
     /**
      * @param grabaciones una pestaña de grabación por cada elemento, en ese orden,
@@ -80,6 +84,7 @@ public class VentanaPrincipal extends JFrame {
         setResizable(true);
         ajustarALaPantalla();
         setLocationRelativeTo(null);
+        bandeja = IconoBandeja.instalar(this, preferencias);
 
         addWindowListener(new WindowAdapter() {
             @Override public void windowOpened(WindowEvent e) {
@@ -199,6 +204,7 @@ public class VentanaPrincipal extends JFrame {
     private void actualizarColoresDelTema() {
         logo.setIcon(new ImageIcon(Logo.crear(44)));
         setIconImages(Logo.iconosVentana());
+        if (bandeja != null) bandeja.actualizarImagen();
         repaint();
     }
 }

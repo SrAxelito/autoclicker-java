@@ -17,7 +17,9 @@ import java.util.function.Consumer;
  *
  * @param <T> tipo de valor que representa cada opción
  */
-public class ControlSegmentado<T> extends JComponent {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class ControlSegmentado<T> extends JComponent {
 
     private static final int RELLENO = 4;
 

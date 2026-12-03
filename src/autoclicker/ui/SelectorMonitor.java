@@ -20,7 +20,9 @@ import java.awt.GraphicsEnvironment;
  * Si el sistema tiene un solo monitor conectado (o está en entorno headless),
  * {@link #hayMultiplesMonitores()} devuelve false y la tarjeta no se muestra.
  */
-public class SelectorMonitor extends JPanel {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class SelectorMonitor extends JPanel {
 
     private final boolean hayMultiplesMonitores;
     private final int cantidadMonitores;

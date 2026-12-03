@@ -16,9 +16,12 @@ import java.awt.event.KeyEvent;
 
 /**
  * Ventana de opciones que se abre con el engranaje.
- * Por ahora permite cambiar el tema; está pensada para crecer.
+ * Permite cambiar el tema y, si el sistema tiene bandeja, elegir si al
+ * minimizar la ventana se esconde en ella.
  */
-public class DialogoOpciones extends JDialog {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class DialogoOpciones extends JDialog {
 
     private static final int ANCHO_MINIMO = 380;
 
@@ -43,13 +46,24 @@ public class DialogoOpciones extends JDialog {
         PanelTarjeta tarjetaTema = new PanelTarjeta("Tema");
         tarjetaTema.getContenido().add(selectorTema, BorderLayout.NORTH);
 
+        PanelTarjeta tarjetaBandeja = null;
+        if (IconoBandeja.esCompatible()) {
+            ControlSegmentado<Boolean> selectorBandeja = new ControlSegmentado<>(
+                    new Boolean[]{true, false}, new String[]{"A la bandeja", "A la barra de tareas"});
+            selectorBandeja.setSeleccion(preferencias.cargarMinimizarABandeja());
+            selectorBandeja.alCambiar(preferencias::guardarMinimizarABandeja);
+            tarjetaBandeja = Diseno.tarjeta("Al minimizar", selectorBandeja,
+                    "En la bandeja los atajos siguen funcionando");
+        }
+
         BotonModerno listo = new BotonModerno("Listo", BotonModerno.Variante.PRIMARIO);
         listo.addActionListener(e -> dispose());
 
         agregar(raiz, titulo, 0, 0);
         agregar(raiz, subtitulo, 1, 2);
         agregar(raiz, tarjetaTema, 2, 18);
-        agregar(raiz, listo, 3, 18);
+        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 3, 12);
+        agregar(raiz, listo, 4, 18);
 
         // Esc cierra la ventana
         getRootPane().registerKeyboardAction(e -> dispose(),

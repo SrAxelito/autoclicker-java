@@ -17,11 +17,14 @@ import javax.swing.Timer;
 import java.util.List;
 
 /**
- * Pestaña del autoclicker: clics repetidos en la posición actual del mouse.
+ * Pestaña del autoclicker: clics repetidos en la posición actual del mouse
+ * o en un punto fijo de la pantalla.
  * Los parámetros se guardan al iniciar y al cerrar la ventana, y se
  * recuperan al abrir el programa.
  */
-class PanelAutoclicker extends PanelModo implements EstadoListener {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+final class PanelAutoclicker extends PanelModo implements EstadoListener {
 
     private static final String CLAVE_ATAJO = "atajo"; // se mantiene la clave de versiones anteriores
     private static final int REFRESCO_PROGRESO_MS = 100;
@@ -41,6 +44,7 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
     private final ControlSegmentado<Boolean> tipoControl =
             new ControlSegmentado<>(new Boolean[]{false, true}, new String[]{"Simple", "Doble"});
     private final SelectorMonitor selectorMonitor = new SelectorMonitor();
+    private final SelectorPosicion selectorPosicion = new SelectorPosicion();
 
     private final BotonModerno iniciarBtn = new BotonModerno("Iniciar", BotonModerno.Variante.PRIMARIO);
     private final BotonModerno detenerBtn = new BotonModerno("Detener", BotonModerno.Variante.PELIGRO);
@@ -59,6 +63,7 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
             }
         });
         mostrarConfiguracion(preferencias.cargarConfiguracionClics(leerConfiguracionParaGuardar()));
+        selectorPosicion.setAlCambiar(this::actualizarControles);
 
         Diseno.Pila opciones = pilaDeOpciones();
         opciones.agregar(Diseno.dosColumnas(
@@ -68,9 +73,11 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Tipo de clic", tipoControl, null),
                 Diseno.tarjeta("Repeticiones", clicsCampo, "0 = repetir hasta detener")), 12);
+        opciones.agregar(Diseno.tarjeta("Posición del clic", selectorPosicion,
+                "Con un punto fijo el cursor se lleva a ese punto antes de cada clic"), 12);
         if (selectorMonitor.hayMultiplesMonitores()) {
             opciones.agregar(Diseno.tarjeta("Monitor activo", selectorMonitor,
-                    "En los demás monitores los clics se pausan"), 12);
+                    "En los demás monitores los clics se pausan (no aplica con punto fijo)"), 12);
         }
         opciones.agregar(Diseno.tarjeta("Atajo para iniciar / detener", atajo.selector(), notaAtajo()), 12);
 
@@ -83,6 +90,7 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
         detenerBtn.setEnabled(false);
         servicio.setListener(this);
         mostrarAtajo();
+        actualizarControles();
     }
 
     // ---- ModoPanel ----
@@ -112,7 +120,8 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
                 esperaCampo.getValor(),
                 botonControl.getSeleccion(),
                 tipoControl.getSeleccion(),
-                selectorMonitor.monitorParaTrabajar());
+                selectorMonitor.monitorParaTrabajar(),
+                selectorPosicion.getPosicion());
     }
 
     /** Configuración para persistir: conserva el último monitor elegido o cargado. */
@@ -123,7 +132,8 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
                 esperaCampo.getValor(),
                 botonControl.getSeleccion(),
                 tipoControl.getSeleccion(),
-                selectorMonitor.monitorParaGuardar());
+                selectorMonitor.monitorParaGuardar(),
+                selectorPosicion.getPosicion());
     }
 
     /** Pone una configuración en los campos; cada campo ajusta el valor a sus propios límites. */
@@ -134,12 +144,14 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
         botonControl.setSeleccion(config.boton());
         tipoControl.setSeleccion(config.dobleClic());
         selectorMonitor.setMonitor(config.monitor());
+        selectorPosicion.setPosicion(config.posicion(), preferencias.cargarUltimaPosicion().orElse(null));
     }
 
     // ---- Acciones ----
 
     private void iniciar() {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();
+        selectorPosicion.cancelarEleccion();
         try {
             ConfiguracionClics configTrabajo = leerConfiguracionParaTrabajar();
             // Si ya había una sesión en marcha no se inició nada y no habrá aviso de
@@ -220,7 +232,9 @@ class PanelAutoclicker extends PanelModo implements EstadoListener {
         clicsCampo.setEnabled(libre);
         botonControl.setEnabled(libre);
         tipoControl.setEnabled(libre);
-        selectorMonitor.setEnabled(libre);
+        selectorPosicion.setEnabled(libre);
+        // Con punto fijo el monitor activo no se usa
+        selectorMonitor.setEnabled(libre && !selectorPosicion.usaPuntoFijo());
         atajo.setEnabled(libre);
         avisarCambioDeOcupado();
     }

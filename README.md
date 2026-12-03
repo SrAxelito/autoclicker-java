@@ -4,7 +4,7 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v1.8.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v1.9.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
@@ -79,7 +79,7 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 | Modo | Funcionalidad Principal | Dispositivos Involucrados | Atajos Globales Predeterminados |
 | :--- | :--- | :---: | :---: |
-| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms), cuenta regresiva y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
+| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms), cuenta regresiva, **Punto fijo** (los clics van siempre a unas coordenadas elegidas con *Elegir punto*) y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla, o si ese monitor se desconecta; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
 | **Autoteclado** | Pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo, espera inicial, repeticiones y opción de **Monitor activo** (pausa la sesión según la posición del cursor en pantalla; las teclas van a la ventana activa). | Teclado | <kbd>F6</kbd> Iniciar / Detener |
 | **Grabador de Mouse** | Captura y reproducción fiel de cinemática: coordenadas de movimiento, rueda de scroll y eventos de presión/liberación. | Mouse | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
 | **Grabador de Teclado** | Captura precisa de pulsaciones de teclas individuales, modificadores sostenidos y combinaciones complejas. | Teclado | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
@@ -87,6 +87,11 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 ### ✨ Aspectos Destacados de las Últimas Versiones
 
+- **v1.9.0 — Punto Fijo, Bandeja del Sistema y Reproducción más Ligera:**
+  - **Punto fijo:** En Autoclicker, los clics pueden ir a un punto de la pantalla en vez de al cursor. Se elige con *Elegir punto*: se lleva el mouse al lugar y a los 3 segundos se toma. El punto se recuerda entre ejecuciones.
+  - **Bandeja del sistema:** Al minimizar, AutoClicker se esconde junto al reloj y los atajos siguen funcionando. Desde el icono se vuelve a mostrar o se sale. Se puede cambiar en Opciones (⚙).
+  - **Monitor desconectado:** Si el monitor activo se desconecta, la sesión lo avisa ("el Monitor N no está conectado") y se reanuda cuando vuelve.
+  - **Reproducción más ligera:** Las grabaciones se reproducen sin espera activa, como el autoclicker, y ya no ocupan parte de un núcleo del procesador.
 - **v1.8.0 — Autoteclado, Monitor Activo y Optimización para Juegos:**
   - **Autoteclado:** Nueva pestaña que pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo, espera inicial, repeticiones y atajo propio; nunca deja teclas presionadas al detener.
   - **Monitor activo:** En Autoclicker y Autoteclado se elige un monitor; mientras el cursor está en otro, la sesión se pausa y se reanuda medio segundo después de volver. El monitor elegido se recuerda aunque un día no esté conectado.
@@ -112,12 +117,14 @@ El proyecto incluye scripts autónomos diseñados para compilar, empaquetar y va
 
 ```bash
 # En Windows (o doble clic sobre el archivo):
-construir.bat [version]       # Ejemplo: construir.bat 1.8.0
+construir.bat [version]       # Ejemplo: construir.bat 1.9.0
 
 # En macOS y Linux:
 chmod +x construir.sh
-./construir.sh [version]      # Ejemplo: ./construir.sh 1.8.0
+./construir.sh [version]      # Ejemplo: ./construir.sh 1.9.0
 ```
+
+> **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla). Al publicar una etiqueta `vX.Y.Z`, GitHub Actions usa la de la etiqueta.
 
 > **Resultado:** Los artefactos generados se sitúan en el directorio `dist/` (comprimidos listos para distribución) y en `build/salida/` (aplicación desempaquetada para validación inmediata).
 
@@ -131,6 +138,8 @@ probar.bat
 chmod +x probar.sh
 ./probar.sh
 ```
+
+> Los scripts compilan con `-Xlint:all -Werror`: cualquier advertencia nueva de `javac` hace fallar las pruebas (y la integración continua).
 
 > El script descarga de forma transparente y bajo demanda la consola independiente de **JUnit 5** (`junit-platform-console-standalone`) en `lib/pruebas/`, ejecuta la suite completa en modo *headless* y muestra el árbol de resultados con codificación visual en la terminal.
 
