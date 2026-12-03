@@ -355,4 +355,15 @@ class PreferenciasRepositoryTest {
         nodo.put("clics.posicionY", "10");
         assertEquals(Optional.empty(), repositorio.cargarUltimaPosicion());
     }
+
+    @Test
+    void porDefectoSeMinimizaALaBandejaYSePuedeCambiar() {
+        assertTrue(repositorio.cargarMinimizarABandeja());
+
+        repositorio.guardarMinimizarABandeja(false);
+        assertEquals(false, repositorio.cargarMinimizarABandeja());
+
+        repositorio.guardarMinimizarABandeja(true);
+        assertTrue(repositorio.cargarMinimizarABandeja());
+    }
 }

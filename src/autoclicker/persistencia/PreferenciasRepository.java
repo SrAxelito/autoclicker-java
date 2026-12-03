@@ -20,6 +20,7 @@ public class PreferenciasRepository {
     private static final String NODO = "autoclicker-java";
 
     private static final String TEMA = "tema";
+    private static final String MINIMIZAR_A_BANDEJA = "minimizarABandeja";
 
     private static final String CLICS_INTERVALO = "clics.intervaloMs";
     private static final String CLICS_MAXIMO    = "clics.maxClics";
@@ -81,6 +82,16 @@ public class PreferenciasRepository {
 
     public void guardarTema(String tema) {
         prefs.put(TEMA, tema);
+        guardar();
+    }
+
+    /** Si al minimizar la ventana se esconde en la bandeja del sistema (activado por defecto). */
+    public boolean cargarMinimizarABandeja() {
+        return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
+    }
+
+    public void guardarMinimizarABandeja(boolean minimizar) {
+        prefs.putBoolean(MINIMIZAR_A_BANDEJA, minimizar);
         guardar();
     }
 
