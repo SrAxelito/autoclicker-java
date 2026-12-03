@@ -5,6 +5,7 @@ import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
 import autoclicker.modelo.Posicion;
+import autoclicker.modelo.Velocidad;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -365,5 +366,25 @@ class PreferenciasRepositoryTest {
 
         repositorio.guardarMinimizarABandeja(true);
         assertTrue(repositorio.cargarMinimizarABandeja());
+    }
+
+    @Test
+    void laVelocidadSeGuardaPorPestanaYPorDefectoEsNormal() {
+        assertEquals(Velocidad.NORMAL, repositorio.cargarVelocidad("velocidad.mouse"));
+
+        repositorio.guardarVelocidad("velocidad.mouse", Velocidad.MUY_RAPIDA);
+        repositorio.guardarVelocidad("velocidad.teclado", Velocidad.LENTA);
+
+        assertEquals(Velocidad.MUY_RAPIDA, repositorio.cargarVelocidad("velocidad.mouse"));
+        assertEquals(Velocidad.LENTA, repositorio.cargarVelocidad("velocidad.teclado"));
+    }
+
+    @Test
+    void laUltimaCarpetaSeRecuerda() {
+        assertTrue(repositorio.cargarUltimaCarpeta().isEmpty());
+        repositorio.guardarUltimaCarpeta("C:\\Users\\alex\\Macros");
+        assertEquals(Optional.of("C:\\Users\\alex\\Macros"), repositorio.cargarUltimaCarpeta());
+        repositorio.guardarUltimaCarpeta("  ");
+        assertEquals(Optional.of("C:\\Users\\alex\\Macros"), repositorio.cargarUltimaCarpeta());
     }
 }

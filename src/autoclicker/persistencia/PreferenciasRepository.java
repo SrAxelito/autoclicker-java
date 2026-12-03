@@ -5,6 +5,7 @@ import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
 import autoclicker.modelo.Posicion;
+import autoclicker.modelo.Velocidad;
 
 import java.util.Optional;
 import java.util.prefs.BackingStoreException;
@@ -199,6 +200,16 @@ public class PreferenciasRepository {
     public void guardarUltimaCarpeta(String carpeta) {
         if (carpeta == null || carpeta.isBlank()) return;
         prefs.put(ULTIMA_CARPETA, carpeta);
+        guardar();
+    }
+
+    /** Velocidad de reproducción guardada con esa clave, o NORMAL. */
+    public Velocidad cargarVelocidad(String clave) {
+        return Velocidad.desde(prefs.get(clave, null));
+    }
+
+    public void guardarVelocidad(String clave, Velocidad velocidad) {
+        prefs.put(clave, velocidad.name());
         guardar();
     }
 

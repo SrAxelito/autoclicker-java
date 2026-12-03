@@ -3,6 +3,7 @@ package autoclicker.servicio;
 import autoclicker.modelo.EventoMacro;
 import autoclicker.modelo.EventoMacro.*;
 import autoclicker.modelo.Grabacion;
+import autoclicker.modelo.Velocidad;
 
 import java.awt.AWTException;
 import java.awt.Robot;
@@ -12,8 +13,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Reproduce una grabación con Robot respetando sus tiempos, las veces
- * indicadas (0 = hasta detener), en un hilo aparte.
+ * Reproduce una grabación con Robot respetando sus tiempos (o acelerándolos
+ * o frenándolos según la {@link Velocidad}), las veces indicadas
+ * (0 = hasta detener), en un hilo aparte.
  */
 public class ReproductorService {
 
@@ -56,7 +58,17 @@ public class ReproductorService {
      * @return false si no se inició (grabación vacía o ya hay una reproducción en
      *         marcha); en ese caso no habrá avisos nuevos al listener
      */
-    public synchronized boolean iniciar(Grabacion grabacion, int repeticiones) {
+    public boolean iniciar(Grabacion grabacion, int repeticiones) {
+        return iniciar(grabacion, repeticiones, Velocidad.NORMAL);
+    }
+
+    /**
+     * Inicia la reproducción a la velocidad indicada.
+     * @return false si no se inició (grabación vacía o ya hay una reproducción en
+     *         marcha); en ese caso no habrá avisos nuevos al listener
+     */
+    public synchronized boolean iniciar(Grabacion grabacion, int repeticiones, Velocidad velocidad) {
+        if (velocidad == null) throw new IllegalArgumentException("La velocidad no puede ser nula.");
         if (repeticiones < 0) throw new IllegalArgumentException("Las repeticiones no pueden ser negativas.");
         if (grabacion.estaVacia()) return false;
         if (hilo != null && hilo.isAlive()) {
@@ -67,7 +79,7 @@ public class ReproductorService {
             if (hilo.isAlive()) return false;
         }
         corriendo.set(true);
-        hilo = new Thread(() -> ejecutar(grabacion, repeticiones), "hilo-reproduccion");
+        hilo = new Thread(() -> ejecutar(grabacion, repeticiones, velocidad), "hilo-reproduccion");
         hilo.setDaemon(true);
         hilo.start();
         return true;
@@ -80,21 +92,22 @@ public class ReproductorService {
 
     // ---- Lógica interna ----
 
-    private void ejecutar(Grabacion grabacion, int repeticiones) {
+    private void ejecutar(Grabacion grabacion, int repeticiones, Velocidad velocidad) {
         boolean infinito = repeticiones == 0;
-        long duracion = Math.max(grabacion.duracionMs(), DURACION_MINIMA_MS);
+        long duracion = duracionDeUnaRepeticion(grabacion, velocidad);
+        String sufijo = (velocidad == Velocidad.NORMAL) ? "" : "  ·  " + velocidad.etiqueta();
         int hechas = 0;
         String mensajeFinal = "Detenido";
         try {
             while (corriendo.get() && (infinito || hechas < repeticiones)) {
-                listener.alCambiarEstado(infinito
+                listener.alCambiarEstado((infinito
                         ? "Reproduciendo… repetición " + (hechas + 1)
-                        : "Reproduciendo… " + (hechas + 1) + " de " + repeticiones);
+                        : "Reproduciendo… " + (hechas + 1) + " de " + repeticiones) + sufijo);
 
                 long inicio = System.nanoTime();
                 for (EventoMacro evento : grabacion.eventos()) {
                     if (!corriendo.get()) break;
-                    esperarHasta(inicio, evento.tiempoMs());
+                    esperarHasta(inicio, velocidad.escalar(evento.tiempoMs()));
                     if (!corriendo.get()) break;
                     ejecutar(evento);
                 }
@@ -159,6 +172,11 @@ public class ReproductorService {
      */
     private void esperarHasta(long inicioNanos, long milisegundos) throws InterruptedException {
         Espera.hasta(inicioNanos + milisegundos * 1_000_000L, corriendo::get);
+    }
+
+    /** Lo que dura cada repetición a esa velocidad (nunca menos de {@value #DURACION_MINIMA_MS} ms). */
+    static long duracionDeUnaRepeticion(Grabacion grabacion, Velocidad velocidad) {
+        return Math.max(velocidad.escalar(grabacion.duracionMs()), DURACION_MINIMA_MS);
     }
 
     /** Suelta todo lo que haya quedado presionado, por si se detuvo a mitad. */

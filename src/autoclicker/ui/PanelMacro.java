@@ -1,6 +1,7 @@
 package autoclicker.ui;
 
 import autoclicker.modelo.Grabacion;
+import autoclicker.modelo.Velocidad;
 import autoclicker.persistencia.GrabacionRepository;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.persistencia.UltimaGrabacionRepository;
@@ -10,6 +11,7 @@ import autoclicker.servicio.GrabadoraService;
 import autoclicker.servicio.ReproductorService;
 import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.CampoNumerico;
+import autoclicker.ui.componentes.ControlSegmentado;
 import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.IndicadorEstado;
 import autoclicker.ui.tema.Tema;
@@ -26,6 +28,7 @@ import java.io.File;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -68,6 +71,9 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     private final Etiqueta detalle = new Etiqueta(" ", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f));
     // El valor con el que nace el campo es el predeterminado de la primera vez
     private final CampoNumerico repeticionesCampo = new CampoNumerico(1, 0, 1_000_000, 1, "veces");
+    private final ControlSegmentado<Velocidad> velocidadControl = new ControlSegmentado<>(
+            Velocidad.values(),
+            Arrays.stream(Velocidad.values()).map(Velocidad::etiqueta).toArray(String[]::new));
     private final IndicadorEstado estado = new IndicadorEstado();
     private final BotonModerno grabarBtn = new BotonModerno("Grabar", BotonModerno.Variante.PELIGRO);
     private final BotonModerno reproducirBtn = new BotonModerno("Reproducir", BotonModerno.Variante.PRIMARIO);
@@ -96,6 +102,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
 
         repeticionesCampo.setValor(
                 preferencias.cargarRepeticiones(claveRepeticiones, repeticionesCampo.getValor()));
+        velocidadControl.setSeleccion(preferencias.cargarVelocidad(claveVelocidad()));
 
         atajos.agregarOyente(grabadora);
         reproductor.setListener(this);
@@ -109,7 +116,9 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         opciones.agregar(Diseno.tarjeta("Grabación", textosGrabacion, modo.descripcion()), 0);
         opciones.agregar(Diseno.tarjeta("Archivo", Diseno.dosColumnas(cargarBtn, guardarBtn),
                 "Guarda la grabación actual o carga una desde disco"), 12);
-        opciones.agregar(Diseno.tarjeta("Repeticiones", repeticionesCampo, "0 = repetir hasta detener"), 12);
+        opciones.agregar(Diseno.dosColumnas(
+                Diseno.tarjeta("Repeticiones", repeticionesCampo, "0 = repetir hasta detener"),
+                Diseno.tarjeta("Velocidad", velocidadControl, "Cambia solo las esperas")), 12);
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Grabar / detener", atajoGrabar.selector(), null),
                 Diseno.tarjeta("Reproducir / detener", atajoReproducir.selector(), null)), 12);
@@ -143,6 +152,11 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     @Override
     public void guardarParametros() {
         preferencias.guardarRepeticiones(claveRepeticiones, repeticionesCampo.getValor());
+        preferencias.guardarVelocidad(claveVelocidad(), velocidadControl.getSeleccion());
+    }
+
+    private String claveVelocidad() {
+        return "velocidad." + clave;
     }
 
     // ---- Grabar ----
@@ -191,11 +205,13 @@ final class PanelMacro extends PanelModo implements EstadoListener {
 
         // Si no se inició no habrá aviso de final: la interfaz se deja como está.
         int repeticiones = repeticionesCampo.getValor();
-        if (!reproductor.iniciar(grabacion, repeticiones)) return;
+        Velocidad velocidad = velocidadControl.getSeleccion();
+        if (!reproductor.iniciar(grabacion, repeticiones, velocidad)) return;
         atajos.setTolerarModificadores(true);
         actualizarControles();
         // Se guarda aquí además de al cerrar, por si el programa no se cierra con la X.
         preferencias.guardarRepeticiones(claveRepeticiones, repeticiones);
+        preferencias.guardarVelocidad(claveVelocidad(), velocidad);
     }
 
     // ---- EstadoListener (llegan desde el hilo de reproducción) ----
@@ -238,6 +254,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
 
         boolean libre = !grabando && !reproduciendo;
         repeticionesCampo.setEnabled(libre);
+        velocidadControl.setEnabled(libre);
         atajoGrabar.setEnabled(libre);
         atajoReproducir.setEnabled(libre);
         cargarBtn.setEnabled(libre);
