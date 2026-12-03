@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param posicion        punto fijo donde hacer clic; null = donde esté el cursor
  * @param mantener        si en vez de clics repetidos se deja el botón presionado hasta
  *                        detener (no se usan el intervalo ni las repeticiones)
+ * @param limiteMinutos   minutos tras los que la sesión se detiene sola; 0 = sin límite
  */
 public record ConfiguracionClics(
         long intervaloMs,
@@ -24,11 +25,14 @@ public record ConfiguracionClics(
         boolean dobleClic,
         int monitor,
         Posicion posicion,
-        boolean mantener) {
+        boolean mantener,
+        int limiteMinutos) {
 
     public static final long INTERVALO_MINIMO_MS = 10;
     public static final long INTERVALO_MINIMO_DOBLE_MS = 20;
     public static final int TODOS_LOS_MONITORES = -1;
+    /** Mayor límite de tiempo: 24 horas. */
+    public static final int LIMITE_MAXIMO_MINUTOS = 1_440;
 
     public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton, boolean dobleClic) {
         this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, TODOS_LOS_MONITORES);
@@ -42,6 +46,11 @@ public record ConfiguracionClics(
     public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton,
                               boolean dobleClic, int monitor, Posicion posicion) {
         this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, posicion, false);
+    }
+
+    public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton,
+                              boolean dobleClic, int monitor, Posicion posicion, boolean mantener) {
+        this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, posicion, mantener, 0);
     }
 
     public ConfiguracionClics {
@@ -61,6 +70,9 @@ public record ConfiguracionClics(
         if (monitor < TODOS_LOS_MONITORES) {
             throw new IllegalArgumentException("El monitor no puede ser menor que " + TODOS_LOS_MONITORES + ".");
         }
+        if (limiteMinutos < 0 || limiteMinutos > LIMITE_MAXIMO_MINUTOS) {
+            throw new IllegalArgumentException("El límite de tiempo debe estar entre 0 y " + LIMITE_MAXIMO_MINUTOS + " minutos.");
+        }
         if (mantener && dobleClic) {
             throw new IllegalArgumentException("No se puede mantener presionado y hacer doble clic a la vez.");
         }
@@ -77,12 +89,23 @@ public record ConfiguracionClics(
 
     /** La misma configuración, con otro punto fijo (null = donde esté el cursor). */
     public ConfiguracionClics conPosicion(Posicion nueva) {
-        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, nueva, mantener);
+        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, nueva,
+                mantener, limiteMinutos);
     }
 
     /** La misma configuración, manteniendo presionado o no (si se mantiene, deja de ser doble clic). */
     public ConfiguracionClics conMantener(boolean nuevo) {
         return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic && !nuevo,
-                monitor, posicion, nuevo);
+                monitor, posicion, nuevo, limiteMinutos);
+    }
+
+    /** La misma configuración, con otro límite de tiempo (0 = sin límite). */
+    public ConfiguracionClics conLimite(int minutos) {
+        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, posicion,
+                mantener, minutos);
+    }
+
+    public boolean tieneLimite() {
+        return limiteMinutos > 0;
     }
 }

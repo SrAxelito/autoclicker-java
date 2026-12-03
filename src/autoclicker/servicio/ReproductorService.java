@@ -26,6 +26,12 @@ public class ReproductorService {
     private final Robot robot;
     private final AtomicBoolean corriendo = new AtomicBoolean(false);
     private volatile EstadoListener listener = EstadoListener.NINGUNO;
+
+    // Progreso de la reproducción en curso: lo escribe su hilo y lo lee la interfaz
+    private volatile int repeticionesTotales;
+    private volatile int repeticionesHechas;
+    private volatile long inicioRepeticionNs;
+    private volatile long duracionRepeticionNs;
     private Thread hilo;
 
     // Solo los usa el hilo de reproducción
@@ -90,12 +96,41 @@ public class ReproductorService {
         if (hilo != null) hilo.interrupt();
     }
 
+    /**
+     * Parte de la reproducción ya hecha, de 0 a 1, contando la repetición en
+     * curso; -1 si se repite hasta detener o no hay reproducción.
+     */
+    public double progreso() {
+        int total = repeticionesTotales;
+        if (total <= 0 || !corriendo.get()) return -1;
+        double actual = (double) (System.nanoTime() - inicioRepeticionNs) / Math.max(1, duracionRepeticionNs);
+        return Math.min(1.0, (repeticionesHechas + Math.min(1.0, Math.max(0.0, actual))) / total);
+    }
+
+    /** Milisegundos que faltan para terminar; -1 si se repite hasta detener o no hay reproducción. */
+    public long milisegundosRestantes() {
+        int total = repeticionesTotales;
+        if (total <= 0 || !corriendo.get()) return -1;
+        long restanteActual = Math.max(0, duracionRepeticionNs - (System.nanoTime() - inicioRepeticionNs));
+        long restantes = restanteActual + (long) Math.max(0, total - repeticionesHechas - 1) * duracionRepeticionNs;
+        return restantes / 1_000_000L;
+    }
+
+    /** Número de la repetición en curso (1, 2, 3...). */
+    public int repeticionActual() {
+        return repeticionesHechas + 1;
+    }
+
     // ---- Lógica interna ----
 
     private void ejecutar(Grabacion grabacion, int repeticiones, Velocidad velocidad) {
         boolean infinito = repeticiones == 0;
         long duracion = duracionDeUnaRepeticion(grabacion, velocidad);
         String sufijo = (velocidad == Velocidad.NORMAL) ? "" : "  ·  " + velocidad.etiqueta();
+        repeticionesTotales = repeticiones;
+        repeticionesHechas = 0;
+        duracionRepeticionNs = duracion * 1_000_000L;
+        inicioRepeticionNs = System.nanoTime();
         int hechas = 0;
         String mensajeFinal = "Detenido";
         try {
@@ -105,6 +140,7 @@ public class ReproductorService {
                         : "Reproduciendo… " + (hechas + 1) + " de " + repeticiones) + sufijo);
 
                 long inicio = System.nanoTime();
+                inicioRepeticionNs = inicio;
                 for (EventoMacro evento : grabacion.eventos()) {
                     if (!corriendo.get()) break;
                     esperarHasta(inicio, velocidad.escalar(evento.tiempoMs()));
@@ -114,6 +150,7 @@ public class ReproductorService {
                 if (!corriendo.get()) break;
                 esperarHasta(inicio, duracion);
                 hechas++;
+                repeticionesHechas = hechas;
             }
             mensajeFinal = (!infinito && hechas >= repeticiones)
                     ? "Terminado — " + repeticiones(hechas)

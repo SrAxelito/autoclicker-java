@@ -34,12 +34,14 @@ public class PreferenciasRepository {
     private static final String CLICS_X         = "clics.posicionX";
     private static final String CLICS_Y         = "clics.posicionY";
     private static final String CLICS_MANTENER  = "clics.mantener";
+    private static final String CLICS_LIMITE    = "clics.limiteMinutos";
 
     private static final String TECLEO_INTERVALO    = "tecleo.intervaloMs";
     private static final String TECLEO_REPETICIONES = "tecleo.repeticiones";
     private static final String TECLEO_ESPERA       = "tecleo.esperaSegundos";
     private static final String TECLEO_TECLA        = "tecleo.tecla";
     private static final String TECLEO_MONITOR      = "tecleo.monitor";
+    private static final String TECLEO_LIMITE       = "tecleo.limiteMinutos";
 
     private final Preferences prefs;
 
@@ -132,7 +134,8 @@ public class PreferenciasRepository {
                     prefs.getBoolean(CLICS_FIJA, predeterminada.usaPosicionFija())
                             ? cargarUltimaPosicion().orElse(predeterminada.posicion())
                             : null,
-                    !dobleClic && prefs.getBoolean(CLICS_MANTENER, predeterminada.mantener()));
+                    !dobleClic && prefs.getBoolean(CLICS_MANTENER, predeterminada.mantener()),
+                    limiteValido(prefs.getInt(CLICS_LIMITE, predeterminada.limiteMinutos())));
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -162,6 +165,7 @@ public class PreferenciasRepository {
         prefs.putInt(CLICS_MONITOR, config.monitor());
         prefs.putBoolean(CLICS_FIJA, config.usaPosicionFija());
         prefs.putBoolean(CLICS_MANTENER, config.mantener());
+        prefs.putInt(CLICS_LIMITE, config.limiteMinutos());
         // El punto se conserva aunque ahora se use el cursor, para no perderlo.
         if (config.usaPosicionFija()) {
             prefs.putInt(CLICS_X, config.posicion().x());
@@ -185,7 +189,8 @@ public class PreferenciasRepository {
             int monitorGuardado = prefs.getInt(TECLEO_MONITOR, predeterminada.monitor());
             int monitor = (monitorGuardado >= ConfiguracionClics.TODOS_LOS_MONITORES)
                     ? monitorGuardado : predeterminada.monitor();
-            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor);
+            int limite = limiteValido(prefs.getInt(TECLEO_LIMITE, predeterminada.limiteMinutos()));
+            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor, limite);
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -197,6 +202,7 @@ public class PreferenciasRepository {
         prefs.putInt(TECLEO_REPETICIONES, config.repeticiones());
         prefs.putInt(TECLEO_ESPERA, config.esperaSegundos());
         prefs.putInt(TECLEO_MONITOR, config.monitor());
+        prefs.putInt(TECLEO_LIMITE, config.limiteMinutos());
         guardar();
     }
 
@@ -234,6 +240,11 @@ public class PreferenciasRepository {
     public void guardarRepeticiones(String clave, int repeticiones) {
         prefs.putInt(clave, repeticiones);
         guardar();
+    }
+
+    /** Un límite guardado fuera de rango no invalida lo demás: se toma como "sin límite". */
+    private static int limiteValido(int minutos) {
+        return (minutos >= 0 && minutos <= ConfiguracionClics.LIMITE_MAXIMO_MINUTOS) ? minutos : 0;
     }
 
     private void guardar() {

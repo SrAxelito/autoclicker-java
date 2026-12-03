@@ -101,4 +101,15 @@ class ConfiguracionClicsTest {
         assertEquals(BotonMouse.DERECHO, mantenida.boton());
         assertTrue(mantenida.conPosicion(null).mantener(), "conPosicion conserva mantener");
     }
+
+    @Test
+    void elLimiteDeTiempoVaDe0A24Horas() {
+        ConfiguracionClics base = new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false);
+        assertFalse(base.tieneLimite());
+        assertTrue(base.conLimite(30).tieneLimite());
+        assertEquals(30, base.conLimite(30).conPosicion(new Posicion(1, 1)).conMantener(true).limiteMinutos());
+        assertDoesNotThrow(() -> base.conLimite(ConfiguracionClics.LIMITE_MAXIMO_MINUTOS));
+        assertThrows(IllegalArgumentException.class, () -> base.conLimite(-1));
+        assertThrows(IllegalArgumentException.class, () -> base.conLimite(ConfiguracionClics.LIMITE_MAXIMO_MINUTOS + 1));
+    }
 }

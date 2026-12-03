@@ -11,19 +11,25 @@ import java.util.Objects;
  * @param repeticiones    cantidad de pulsaciones a realizar; 0 significa infinito
  * @param esperaSegundos  cuenta regresiva antes de empezar
  * @param monitor         monitor objetivo (-1 = todos, 0 = Monitor 1, etc.)
+ * @param limiteMinutos   minutos tras los que la sesión se detiene sola; 0 = sin límite
  */
 public record ConfiguracionTecleo(
         Atajo tecla,
         long intervaloMs,
         int repeticiones,
         int esperaSegundos,
-        int monitor) {
+        int monitor,
+        int limiteMinutos) {
 
     public static final long INTERVALO_MINIMO_MS = 10;
     public static final int TODOS_LOS_MONITORES = ConfiguracionClics.TODOS_LOS_MONITORES;
 
     public ConfiguracionTecleo(Atajo tecla, long intervaloMs, int repeticiones, int esperaSegundos) {
         this(tecla, intervaloMs, repeticiones, esperaSegundos, TODOS_LOS_MONITORES);
+    }
+
+    public ConfiguracionTecleo(Atajo tecla, long intervaloMs, int repeticiones, int esperaSegundos, int monitor) {
+        this(tecla, intervaloMs, repeticiones, esperaSegundos, monitor, 0);
     }
 
     public ConfiguracionTecleo {
@@ -43,6 +49,14 @@ public record ConfiguracionTecleo(
         if (monitor < TODOS_LOS_MONITORES) {
             throw new IllegalArgumentException("El monitor no puede ser menor que " + TODOS_LOS_MONITORES + ".");
         }
+        if (limiteMinutos < 0 || limiteMinutos > ConfiguracionClics.LIMITE_MAXIMO_MINUTOS) {
+            throw new IllegalArgumentException("El límite de tiempo debe estar entre 0 y "
+                    + ConfiguracionClics.LIMITE_MAXIMO_MINUTOS + " minutos.");
+        }
+    }
+
+    public boolean tieneLimite() {
+        return limiteMinutos > 0;
     }
 
     public boolean esInfinito() {

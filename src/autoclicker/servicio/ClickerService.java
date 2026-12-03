@@ -51,6 +51,7 @@ public class ClickerService {
     private final AtomicBoolean corriendo = new AtomicBoolean(false);
     private final AtomicBoolean pausado = new AtomicBoolean(false);
     private final AtomicInteger clics = new AtomicInteger();
+    private final Cronometro cronometro = new Cronometro();
     private volatile EstadoListener listener = EstadoListener.NINGUNO;
     private Thread hilo;
 
@@ -97,6 +98,14 @@ public class ClickerService {
     }
 
     /**
+     * Milisegundos que lleva la sesión actual (o que duró la última) desde que
+     * terminó la cuenta regresiva; -1 mientras dura la cuenta. Se puede leer desde cualquier hilo.
+     */
+    public long milisegundosEnMarcha() {
+        return cronometro.milisegundos(System.nanoTime());
+    }
+
+    /**
      * Inicia una sesión de clics.
      * @return false si no se inició porque ya hay una sesión en marcha; en ese caso
      *         no habrá avisos nuevos al listener
@@ -110,6 +119,7 @@ public class ClickerService {
             if (hilo.isAlive()) return false;
         }
         clics.set(0);
+        cronometro.reiniciar();
         pausado.set(false);
         corriendo.set(true);
         hilo = new Thread(() -> ejecutar(config), "hilo-clics");
@@ -142,6 +152,7 @@ public class ClickerService {
                     : () -> true;
             FiltroMonitor filtro = new FiltroMonitor(monitor, ubicacion);
 
+            cronometro.empezar(config.limiteMinutos(), System.nanoTime());
             if (config.mantener()) {
                 mantenerPresionado(config, mascara, filtro);
             } else {
@@ -159,10 +170,12 @@ public class ClickerService {
     }
 
     private String mensajeFinal(ConfiguracionClics config) {
-        if (config.mantener()) return "Detenido — botón soltado";
+        String inicio = cronometro.terminoPorTiempo() ? "Terminado por tiempo — " : null;
+        if (config.mantener()) return (inicio != null ? inicio : "Detenido — ") + "botón soltado";
         int hechos = clics.get();
         boolean completo = !config.esInfinito() && hechos >= config.maxClics();
-        return (completo ? "Terminado — " : "Detenido — ") + hechos + " clics";
+        if (inicio == null) inicio = completo ? "Terminado — " : "Detenido — ";
+        return inicio + hechos + " clics";
     }
 
     /** Clics repetidos con el intervalo y las repeticiones de la configuración. */
@@ -175,7 +188,8 @@ public class ClickerService {
         Posicion posicion = config.posicion();
         int hechos = 0;
 
-        while (corriendo.get() && (config.esInfinito() || hechos < config.maxClics())) {
+        while (corriendo.get() && (config.esInfinito() || hechos < config.maxClics())
+                && !cronometro.seCumplio(System.nanoTime())) {
             FiltroMonitor.Decision decision = revisarMonitor(filtro, "Clicando...");
             if (!decision.puedeActuar()) {
                 Thread.sleep(PASO_REVISION_PAUSA_MS);
@@ -198,7 +212,7 @@ public class ClickerService {
 
             siguiente += intervaloNs;
             if (siguiente - System.nanoTime() > 0) {
-                esperarHasta(siguiente);
+                esperarHasta(cronometro.sinPasarDelLimite(siguiente));
             } else {
                 // El clic tardó más que el intervalo: no se acumula "deuda" ni se
                 // disparan clics seguidos para recuperar el tiempo perdido.
@@ -219,7 +233,7 @@ public class ClickerService {
         Posicion posicion = config.posicion();
         boolean presionado = false;
         try {
-            while (corriendo.get()) {
+            while (corriendo.get() && !cronometro.seCumplio(System.nanoTime())) {
                 FiltroMonitor.Decision decision = revisarMonitor(filtro, mensaje);
                 if (decision.puedeActuar() && !presionado) {
                     if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
