@@ -99,6 +99,12 @@ public record ConfiguracionClics(
                 monitor, posicion, nuevo, limiteMinutos);
     }
 
+    /** La misma configuración, para otro monitor (-1 = todos). */
+    public ConfiguracionClics conMonitor(int nuevo) {
+        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, nuevo, posicion,
+                mantener, limiteMinutos);
+    }
+
     /** La misma configuración, con otro límite de tiempo (0 = sin límite). */
     public ConfiguracionClics conLimite(int minutos) {
         return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, posicion,
