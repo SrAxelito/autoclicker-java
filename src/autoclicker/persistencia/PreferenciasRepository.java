@@ -46,6 +46,8 @@ public class PreferenciasRepository {
     private static final String TECLEO_TECLA        = "tecleo.tecla";
     private static final String TECLEO_MONITOR      = "tecleo.monitor";
     private static final String TECLEO_LIMITE       = "tecleo.limiteMinutos";
+    private static final String TECLEO_MODO         = "tecleo.modo";
+    private static final String TECLEO_ALTERNAS     = "tecleo.alternas";
 
     private final Preferences prefs;
 
@@ -287,7 +289,14 @@ public class PreferenciasRepository {
             int monitor = (monitorGuardado >= ConfiguracionClics.TODOS_LOS_MONITORES)
                     ? monitorGuardado : predeterminada.monitor();
             int limite = limiteValido(prefs.getInt(TECLEO_LIMITE, predeterminada.limiteMinutos()));
-            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor, limite);
+            ConfiguracionTecleo.Modo modo;
+            try {
+                modo = ConfiguracionTecleo.Modo.valueOf(prefs.get(TECLEO_MODO, predeterminada.modo().name()));
+            } catch (IllegalArgumentException e) {
+                modo = ConfiguracionTecleo.Modo.PULSAR;
+            }
+            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor, limite,
+                    modo, cargarTeclasAlternas());
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -300,6 +309,8 @@ public class PreferenciasRepository {
         prefs.putInt(TECLEO_ESPERA, config.esperaSegundos());
         prefs.putInt(TECLEO_MONITOR, config.monitor());
         prefs.putInt(TECLEO_LIMITE, config.limiteMinutos());
+        prefs.put(TECLEO_MODO, config.modo().name());
+        guardarTeclasAlternas(config.alternas());
         guardar();
     }
 
@@ -337,6 +348,30 @@ public class PreferenciasRepository {
     public void guardarRepeticiones(String clave, int repeticiones) {
         prefs.putInt(clave, repeticiones);
         guardar();
+    }
+
+    /** Teclas que se alternan después de la principal (se recuerdan aunque el modo no sea "Alternar"). */
+    public List<Atajo> cargarTeclasAlternas() {
+        int cantidad = Math.min(prefs.getInt(TECLEO_ALTERNAS + ".cantidad", 0), ConfiguracionTecleo.MAXIMO_TECLAS - 1);
+        List<Atajo> teclas = new ArrayList<>();
+        for (int i = 0; i < cantidad; i++) {
+            cargarAtajo(TECLEO_ALTERNAS + "." + i)
+                    .filter(a -> a.tipo() == Atajo.Tipo.TECLA)
+                    .ifPresent(teclas::add);
+        }
+        return teclas;
+    }
+
+    private void guardarTeclasAlternas(List<Atajo> teclas) {
+        prefs.putInt(TECLEO_ALTERNAS + ".cantidad", teclas.size());
+        for (int i = 0; i < teclas.size(); i++) {
+            Atajo a = teclas.get(i);
+            String clave = TECLEO_ALTERNAS + "." + i;
+            prefs.put(clave + ".tipo", a.tipo().name());
+            prefs.putInt(clave + ".codigo", a.codigo());
+            prefs.putInt(clave + ".modificadores", a.modificadores());
+            prefs.put(clave + ".nombre", a.nombre());
+        }
     }
 
     /** Un límite guardado fuera de rango no invalida lo demás: se toma como "sin límite". */

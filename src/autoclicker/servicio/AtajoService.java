@@ -62,7 +62,8 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
 
     private final Map<String, Atajo> atajos = new HashMap<>();
     private final Map<String, Runnable> acciones = new HashMap<>();
-    private final Set<String> activos = new HashSet<>();
+    /** En orden: si dos activos usan la misma tecla, gana el primero. */
+    private final Set<String> activos = new LinkedHashSet<>();
     /** Atajos que responden siempre, esté visible la pestaña que esté (la parada de emergencia). */
     private final Set<String> globales = new HashSet<>();
     private final List<EntradaListener> oyentes = new CopyOnWriteArrayList<>();
@@ -201,7 +202,7 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
         return atajos.get(clave);
     }
 
-    /** Solo estos atajos responderán (los del modo visible). */
+    /** Solo estos atajos responderán; si dos usan la misma tecla, gana el que va primero. */
     public void activarSolo(Collection<String> claves) {
         activos.clear();
         activos.addAll(claves);
