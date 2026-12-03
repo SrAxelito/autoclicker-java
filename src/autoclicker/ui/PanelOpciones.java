@@ -30,7 +30,8 @@ final class PanelOpciones extends JPanel {
      *                       que es quien registra el atajo)
      */
     PanelOpciones(PreferenciasRepository preferencias, JComponent selectorParada,
-                  AjustesAfk afk, GestorPerfiles perfiles, java.util.function.IntConsumer alCambiarVariacion) {
+                  AjustesAfk afk, GestorPerfiles perfiles, java.util.function.IntConsumer alCambiarVariacion,
+                  JComponent controlesAvisos, JComponent controlesProgramar) {
         super(new BorderLayout());
         setOpaque(false);
         JPanel raiz = new JPanel(new GridBagLayout());
@@ -64,6 +65,11 @@ final class PanelOpciones extends JPanel {
         });
         PanelTarjeta tarjetaVariacion = Diseno.tarjeta("Variación de tiempos", selectorVariacion,
                 "Alarga o acorta un poco cada intervalo y cada espera, para un ritmo menos regular");
+
+        PanelTarjeta tarjetaProgramar = Diseno.tarjeta("Programar", controlesProgramar,
+                "Antes de apagar o suspender hay una cuenta atrás de 60 s que se puede cancelar");
+        PanelTarjeta tarjetaAvisos = Diseno.tarjeta("Avisos", controlesAvisos,
+                "Cuando algo termina solo (repeticiones o límite de tiempo) o pasa algo programado");
 
         PanelTarjeta tarjetaPerfiles = Diseno.tarjeta("Perfiles", perfiles.botones(),
                 "Guarda los ajustes por juego, o empieza con una plantilla");
@@ -99,6 +105,8 @@ final class PanelOpciones extends JPanel {
         agregar(raiz, tarjetaParada, fila++, 12);
         agregar(raiz, tarjetaAfk, fila++, 12);
         agregar(raiz, tarjetaVariacion, fila++, 12);
+        agregar(raiz, tarjetaProgramar, fila++, 12);
+        agregar(raiz, tarjetaAvisos, fila++, 12);
         agregar(raiz, tarjetaPerfiles, fila++, 12);
         if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, fila++, 12);
         agregar(raiz, tarjetaMini, fila++, 12);

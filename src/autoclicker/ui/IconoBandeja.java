@@ -53,6 +53,18 @@ final class IconoBandeja {
     }
 
     /** true si este sistema tiene bandeja donde poner el icono. */
+    private Runnable alDetenerTodo = () -> { };
+
+    /** Qué hace "Detener todo" del menú del icono. */
+    void setAlDetenerTodo(Runnable accion) {
+        this.alDetenerTodo = (accion != null) ? accion : () -> { };
+    }
+
+    /** Muestra un aviso junto al reloj (en Windows, una notificación). */
+    void avisar(String titulo, String texto) {
+        if (icono != null) icono.displayMessage(titulo, texto, java.awt.TrayIcon.MessageType.INFO);
+    }
+
     static boolean esCompatible() {
         try {
             return SystemTray.isSupported();
@@ -128,11 +140,14 @@ final class IconoBandeja {
     private boolean agregarIcono() {
         MenuItem mostrar = new MenuItem("Mostrar AutoClicker");
         mostrar.addActionListener(e -> SwingUtilities.invokeLater(this::mostrarVentana));
+        MenuItem detener = new MenuItem("Detener todo");
+        detener.addActionListener(e -> SwingUtilities.invokeLater(() -> alDetenerTodo.run()));
         MenuItem salir = new MenuItem("Salir");
         salir.addActionListener(e -> SwingUtilities.invokeLater(this::salir));
 
         PopupMenu menu = new PopupMenu();
         menu.add(mostrar);
+        menu.add(detener);
         menu.addSeparator();
         menu.add(salir);
 
