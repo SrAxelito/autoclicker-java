@@ -13,7 +13,7 @@ JUNIT_URL="https://repo1.maven.org/maven2/org/junit/platform/junit-platform-cons
 if [ ! -f "$JUNIT" ]; then
     echo "Descargando JUnit $JUNIT_VERSION (solo la primera vez)..."
     mkdir -p lib/pruebas
-    curl -fsSL -o "$JUNIT.descarga" "$JUNIT_URL"
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$JUNIT.descarga" "$JUNIT_URL"
     mv "$JUNIT.descarga" "$JUNIT"
 fi
 

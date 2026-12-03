@@ -11,7 +11,7 @@ rem JUnit no se guarda en el repositorio: se descarga la primera vez.
 if exist "%JUNIT%" goto compilar
 echo Descargando JUnit %JUNIT_VERSION%, solo la primera vez...
 if not exist lib\pruebas mkdir lib\pruebas
-curl -fsSL -o "%JUNIT%.descarga" "%JUNIT_URL%" || goto error
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "%JUNIT%.descarga" "%JUNIT_URL%" || goto error
 move /y "%JUNIT%.descarga" "%JUNIT%" >nul || goto error
 
 :compilar
