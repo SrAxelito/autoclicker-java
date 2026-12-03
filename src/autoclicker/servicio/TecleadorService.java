@@ -40,7 +40,7 @@ public class TecleadorService {
     /** Intervalo de sondeo cuando la sesión está en pausa para comprobar el retorno del cursor. */
     private static final long PASO_REVISION_PAUSA_MS = 50;
 
-    private final Robot robot;
+    private final Controles controles;
     private final Function<Integer, UbicacionCursor> creadorUbicacion;
     private final AtomicBoolean corriendo = new AtomicBoolean(false);
     private final AtomicBoolean pausado = new AtomicBoolean(false);
@@ -68,7 +68,12 @@ public class TecleadorService {
 
     /** Permite inyectar un Robot y una fábrica de ubicaciones de cursor. */
     public TecleadorService(Robot robot, Function<Integer, UbicacionCursor> creadorUbicacion) {
-        this.robot = robot;
+        this(new ControlesRobot(robot), creadorUbicacion);
+    }
+
+    /** Permite inyectar los controles (en las pruebas, unos falsos) y una fábrica de ubicaciones de cursor. */
+    public TecleadorService(Controles controles, Function<Integer, UbicacionCursor> creadorUbicacion) {
+        this.controles = controles;
         this.creadorUbicacion = (creadorUbicacion != null) ? creadorUbicacion : UbicacionCursorAwt::new;
     }
 
@@ -227,27 +232,27 @@ public class TecleadorService {
         try {
             int mods = config.tecla().modificadores();
             if ((mods & Atajo.CTRL) != 0) {
-                robot.keyPress(KeyEvent.VK_CONTROL);
+                controles.keyPress(KeyEvent.VK_CONTROL);
                 pulsadas.push(KeyEvent.VK_CONTROL);
                 teclasSostenidas.add(KeyEvent.VK_CONTROL);
             }
             if ((mods & Atajo.ALT) != 0) {
-                robot.keyPress(KeyEvent.VK_ALT);
+                controles.keyPress(KeyEvent.VK_ALT);
                 pulsadas.push(KeyEvent.VK_ALT);
                 teclasSostenidas.add(KeyEvent.VK_ALT);
             }
             if ((mods & Atajo.SHIFT) != 0) {
-                robot.keyPress(KeyEvent.VK_SHIFT);
+                controles.keyPress(KeyEvent.VK_SHIFT);
                 pulsadas.push(KeyEvent.VK_SHIFT);
                 teclasSostenidas.add(KeyEvent.VK_SHIFT);
             }
             if ((mods & Atajo.META) != 0) {
-                robot.keyPress(KeyEvent.VK_META);
+                controles.keyPress(KeyEvent.VK_META);
                 pulsadas.push(KeyEvent.VK_META);
                 teclasSostenidas.add(KeyEvent.VK_META);
             }
 
-            robot.keyPress(codigoJava);
+            controles.keyPress(codigoJava);
             pulsadas.push(codigoJava);
             teclasSostenidas.add(codigoJava);
 
@@ -258,7 +263,7 @@ public class TecleadorService {
             while (!pulsadas.isEmpty()) {
                 int tecla = pulsadas.pop();
                 try {
-                    robot.keyRelease(tecla);
+                    controles.keyRelease(tecla);
                 } catch (IllegalArgumentException ignorada) {
                 }
                 teclasSostenidas.remove(tecla);
@@ -274,7 +279,7 @@ public class TecleadorService {
     private void soltarTodo() {
         for (int tecla : teclasSostenidas) {
             try {
-                robot.keyRelease(tecla);
+                controles.keyRelease(tecla);
             } catch (IllegalArgumentException ignorada) {
             }
         }

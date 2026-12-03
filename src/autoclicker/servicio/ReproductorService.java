@@ -23,7 +23,7 @@ public class ReproductorService {
     /** Cuánto se espera a que termine el hilo de la reproducción anterior antes de rendirse. */
     private static final long ESPERA_HILO_ANTERIOR_MS = 200;
 
-    private final Robot robot;
+    private final Controles controles;
     private final AtomicBoolean corriendo = new AtomicBoolean(false);
     private volatile EstadoListener listener = EstadoListener.NINGUNO;
 
@@ -43,8 +43,17 @@ public class ReproductorService {
     }
 
     public ReproductorService(Robot robot) {
-        this.robot = robot;
-        this.robot.setAutoWaitForIdle(false);
+        this(conEsperaDesactivada(robot));
+    }
+
+    /** Permite inyectar los controles (en las pruebas, unos falsos). */
+    public ReproductorService(Controles controles) {
+        this.controles = controles;
+    }
+
+    private static Controles conEsperaDesactivada(Robot robot) {
+        robot.setAutoWaitForIdle(false);
+        return new ControlesRobot(robot);
     }
 
     public void setListener(EstadoListener listener) {
@@ -167,27 +176,27 @@ public class ReproductorService {
 
     private void ejecutar(EventoMacro evento) {
         switch (evento) {
-            case MovimientoMouse m -> robot.mouseMove(m.x(), m.y());
+            case MovimientoMouse m -> controles.mouseMove(m.x(), m.y());
             case PresionBoton p -> {
-                robot.mouseMove(p.x(), p.y());
+                controles.mouseMove(p.x(), p.y());
                 int mascara = mascara(p.boton());
                 if (mascara != 0) {
-                    robot.mousePress(mascara);
+                    controles.mousePress(mascara);
                     botonesSostenidos.add(p.boton());
                 }
             }
             case SueltaBoton s -> {
-                robot.mouseMove(s.x(), s.y());
+                controles.mouseMove(s.x(), s.y());
                 int mascara = mascara(s.boton());
                 if (mascara != 0) {
-                    robot.mouseRelease(mascara);
+                    controles.mouseRelease(mascara);
                     botonesSostenidos.remove(s.boton());
                 }
             }
-            case RuedaMouse r -> robot.mouseWheel(r.giro());
+            case RuedaMouse r -> controles.mouseWheel(r.giro());
             case PresionTecla t -> {
                 try {
-                    robot.keyPress(t.codigoTecla());
+                    controles.keyPress(t.codigoTecla());
                     teclasSostenidas.add(t.codigoTecla());
                 } catch (IllegalArgumentException ignorada) {
                     // tecla que Robot no sabe presionar en este sistema
@@ -195,7 +204,7 @@ public class ReproductorService {
             }
             case SueltaTecla t -> {
                 try {
-                    robot.keyRelease(t.codigoTecla());
+                    controles.keyRelease(t.codigoTecla());
                 } catch (IllegalArgumentException ignorada) {
                 }
                 teclasSostenidas.remove(t.codigoTecla());
@@ -219,11 +228,11 @@ public class ReproductorService {
     /** Suelta todo lo que haya quedado presionado, por si se detuvo a mitad. */
     private void soltarTodo() {
         for (int codigo : teclasSostenidas) {
-            try { robot.keyRelease(codigo); } catch (IllegalArgumentException ignorada) { }
+            try { controles.keyRelease(codigo); } catch (IllegalArgumentException ignorada) { }
         }
         for (int boton : botonesSostenidos) {
             int mascara = mascara(boton);
-            if (mascara != 0) robot.mouseRelease(mascara);
+            if (mascara != 0) controles.mouseRelease(mascara);
         }
         teclasSostenidas.clear();
         botonesSostenidos.clear();
