@@ -1,8 +1,7 @@
 package autoclicker.ui;
 
-import autoclicker.ui.componentes.Etiqueta;
+import autoclicker.ui.componentes.Nota;
 import autoclicker.ui.componentes.PanelTarjeta;
-import autoclicker.ui.tema.Tema;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,15 +17,14 @@ final class Diseno {
         PanelTarjeta tarjeta = new PanelTarjeta(titulo);
         tarjeta.getContenido().add(control, BorderLayout.NORTH);
         if (nota != null) {
-            tarjeta.getContenido().add(
-                    new Etiqueta(nota, Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f)),
-                    BorderLayout.CENTER);
+            tarjeta.getContenido().add(new Nota(nota), BorderLayout.CENTER);
         }
         return tarjeta;
     }
 
     static JComponent dosColumnas(JComponent izquierda, JComponent derecha) {
-        JPanel panel = new JPanel(new GridLayout(1, 2, 12, 0));
+        // Lado a lado si caben; si la ventana es angosta, una debajo de otra
+        JPanel panel = new JPanel(new LayoutColumnas(12));
         panel.setOpaque(false);
         panel.add(izquierda);
         panel.add(derecha);
