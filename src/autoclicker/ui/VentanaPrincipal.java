@@ -12,6 +12,7 @@ import autoclicker.RegistroErrores;
 import autoclicker.ui.componentes.Animacion;
 import autoclicker.ui.componentes.BarraLateral;
 import autoclicker.ui.componentes.BotonIcono;
+import autoclicker.ui.componentes.PanelFundido;
 import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.Logo;
 import autoclicker.ui.componentes.PanelFondo;
@@ -58,6 +59,8 @@ public final class VentanaPrincipal extends JFrame {
     private final Programador programador;
     /** Qué estaba en marcha la última vez, para notar lo que acaba de terminar. */
     private boolean[] ocupadosAntes;
+    /** Título y contenido de la sección; aparecen con un fundido al cambiar. */
+    private final PanelFundido principal = new PanelFundido(new BorderLayout(0, 18));
     private final BotonIcono plegarBtn = new BotonIcono("Mostrar u ocultar la barra (Ctrl+B)");
     private final JPanel marca = new JPanel(new BorderLayout(10, 0));
     private final JPanel textosMarca = new JPanel(new GridLayout(2, 1, 0, 0));
@@ -232,8 +235,10 @@ public final class VentanaPrincipal extends JFrame {
             visible = null;
             tarjetas.show(contenido, TARJETA_OPCIONES);
         }
+        boolean cambia = barra.seleccionado() != indice || principal.getComponentCount() == 0;
         if (barra.seleccionado() != indice) barra.elegir(indice);
         actualizarAtajos();
+        if (cambia) principal.aparecer();
     }
 
     /** Ctrl+1…9 cambia de sección; Ctrl+, abre Opciones. */
@@ -394,8 +399,7 @@ public final class VentanaPrincipal extends JFrame {
         cabecera.add(tituloSeccion);
         cabecera.add(descripcionSeccion);
 
-        JPanel principal = new JPanel(new BorderLayout(0, 18));
-        principal.setOpaque(false);
+        principal.setLayout(new BorderLayout(0, 18));
         principal.setBorder(new EmptyBorder(24, 24, 22, 24));
         principal.add(cabecera, BorderLayout.NORTH);
         principal.add(contenido, BorderLayout.CENTER);

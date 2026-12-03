@@ -9,6 +9,7 @@ import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.ControlSegmentado;
 import autoclicker.ui.componentes.PanelDesplazable;
 import autoclicker.ui.componentes.PanelTarjeta;
+import autoclicker.ui.componentes.Animacion;
 import autoclicker.ui.componentes.SelectorAcento;
 import autoclicker.ui.tema.Acento;
 import autoclicker.ui.tema.Tema;
@@ -64,6 +65,17 @@ final class PanelOpciones extends JPanel {
         PanelTarjeta tarjetaAcento = new PanelTarjeta("Color de acento");
         tarjetaAcento.getContenido().add(contenidoAcento, BorderLayout.NORTH);
         tarjetaAcento.getContenido().add(notaAcento, BorderLayout.CENTER);
+
+        ControlSegmentado<Boolean> selectorAnimaciones = new ControlSegmentado<>(new Boolean[]{true, false},
+                new String[]{"Con animaciones", "Sin animaciones"});
+        selectorAnimaciones.setSeleccion(Animacion.activas());
+        selectorAnimaciones.alCambiar(v -> {
+            Animacion.setActivas(v);
+            preferencias.guardarBooleano(CLAVE_ANIMACIONES, v);
+        });
+        PanelTarjeta tarjetaAnimaciones = Diseno.tarjeta("Animaciones", selectorAnimaciones,
+                "Movimientos suaves al cambiar de sección, plegar la barra o elegir una opción. "
+                        + "Sin animaciones todo cambia al instante");
 
         PanelTarjeta tarjetaParada = Diseno.tarjeta("Parada de emergencia", selectorParada,
                 "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
@@ -123,6 +135,7 @@ final class PanelOpciones extends JPanel {
         int fila = 0;
         agregar(raiz, tarjetaTema, fila++, 0);
         agregar(raiz, tarjetaAcento, fila++, 12);
+        agregar(raiz, tarjetaAnimaciones, fila++, 12);
         agregar(raiz, tarjetaParada, fila++, 12);
         agregar(raiz, tarjetaAfk, fila++, 12);
         agregar(raiz, tarjetaVariacion, fila++, 12);
@@ -138,6 +151,7 @@ final class PanelOpciones extends JPanel {
     }
 
     static final String CLAVE_ACENTO = "acento";
+    public static final String CLAVE_ANIMACIONES = "animaciones";
 
     private static String textoAcento(Acento a) {
         return a + " · Botones, selección y logo. Cada color tiene su tono para el tema claro y el oscuro.";

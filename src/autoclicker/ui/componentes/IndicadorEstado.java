@@ -22,6 +22,9 @@ public final class IndicadorEstado extends JComponent {
     private Tono tono = Tono.INACTIVO;
     /** Parte hecha de la tarea en curso (0 a 1), o -1 para no mostrar barra. */
     private double progreso = -1;
+    /** Lo que se dibuja: alcanza a {@code progreso} con una animación corta. */
+    private double progresoVisible = -1;
+    private Animacion avanceBarra;
     private float fase = 0f;
     private final Timer animacion = new Timer(40, e -> {
         fase = (fase + 0.04f) % 1f;
@@ -38,8 +41,20 @@ public final class IndicadorEstado extends JComponent {
      */
     public void setProgreso(double fraccion) {
         double nuevo = (fraccion < 0) ? -1 : Math.min(1.0, fraccion);
-        if (nuevo != progreso) {
+        if (nuevo == progreso) return;
+        // La barra avanza de a poco hasta el valor nuevo (cuando ya se veía y crece)
+        if (nuevo >= 0 && progreso >= 0 && nuevo > progreso && isShowing()) {
+            double desde = progresoVisible;
             progreso = nuevo;
+            if (avanceBarra != null) avanceBarra.cancelar();
+            avanceBarra = Animacion.correr(Animacion.LENTA, t -> {
+                progresoVisible = Animacion.entre(desde, nuevo, t);
+                repaint();
+            }, null);
+        } else {
+            if (avanceBarra != null) avanceBarra.cancelar();
+            progreso = nuevo;
+            progresoVisible = nuevo;
             repaint();
         }
     }
@@ -50,7 +65,11 @@ public final class IndicadorEstado extends JComponent {
     }
 
     public void setEstado(String nuevoTexto, Tono nuevoTono) {
-        if (nuevoTono == Tono.INACTIVO) progreso = -1;
+        if (nuevoTono == Tono.INACTIVO) {
+            progreso = -1;
+            progresoVisible = -1;
+            if (avanceBarra != null) avanceBarra.cancelar();
+        }
         texto = nuevoTexto;
         if (nuevoTono != tono) {
             tono = nuevoTono;
@@ -117,7 +136,7 @@ public final class IndicadorEstado extends JComponent {
         g2.setColor(punto);
         g2.fill(new Ellipse2D.Float(cx - 4, cy - 4, 8, 8));
 
-        if (progreso >= 0) {
+        if (progreso >= 0 && progresoVisible >= 0) {
             // Barra fina sobre el borde inferior, dentro de la forma redondeada
             float x = Tema.RADIO / 2f + 2;
             float ancho = w - 2 * x;
@@ -125,7 +144,7 @@ public final class IndicadorEstado extends JComponent {
             g2.setColor(new Color(punto.getRed(), punto.getGreen(), punto.getBlue(), 45));
             g2.fill(new RoundRectangle2D.Float(x, y, ancho, 3, 3, 3));
             g2.setColor(punto);
-            g2.fill(new RoundRectangle2D.Float(x, y, Math.max(3, (float) (ancho * progreso)), 3, 3, 3));
+            g2.fill(new RoundRectangle2D.Float(x, y, Math.max(3, (float) (ancho * progresoVisible)), 3, 3, 3));
         }
 
         g2.setFont(getFont());

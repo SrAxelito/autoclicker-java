@@ -1,6 +1,7 @@
 package autoclicker.ui;
 
 import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.ui.componentes.Animacion;
 import autoclicker.ui.componentes.BarraLateral;
 import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.Etiqueta;
@@ -121,6 +122,17 @@ final class MiniPanel extends JWindow {
             if (d.getDefaultConfiguration().getBounds().contains(r.x + 20, r.y + 10)) return true;
         }
         return false;
+    }
+
+    /** Aparece con un fundido (si el sistema deja ventanas translúcidas). */
+    @Override
+    public void setVisible(boolean visible) {
+        boolean fundir = visible && !isVisible() && Animacion.activas()
+                && getGraphicsConfiguration().getDevice().isWindowTranslucencySupported(
+                        java.awt.GraphicsDevice.WindowTranslucency.TRANSLUCENT);
+        if (fundir) setOpacity(0f);
+        super.setVisible(visible);
+        if (fundir) Animacion.correr(Animacion.LENTA, t -> setOpacity((float) t), null);
     }
 
     /** Actualiza lo que muestra. */
