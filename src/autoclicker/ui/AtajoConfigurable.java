@@ -19,16 +19,31 @@ final class AtajoConfigurable {
     private final PreferenciasRepository preferencias;
     private final SelectorAtajo selector = new SelectorAtajo();
     private final List<AtajoConfigurable> hermanos = new ArrayList<>();
+    private final boolean global;
     private Runnable alCambiar = () -> { };
 
     AtajoConfigurable(String clave, Atajo predeterminado, Runnable accion,
                       AtajoService atajos, PreferenciasRepository preferencias) {
+        this(clave, predeterminado, accion, atajos, preferencias, false);
+    }
+
+    /**
+     * @param global si responde siempre, sin importar la pestaña visible (la parada
+     *               de emergencia); entonces no puede coincidir con ningún otro atajo
+     */
+    AtajoConfigurable(String clave, Atajo predeterminado, Runnable accion,
+                      AtajoService atajos, PreferenciasRepository preferencias, boolean global) {
         this.clave = clave;
+        this.global = global;
         this.atajos = atajos;
         this.preferencias = preferencias;
 
         Atajo inicial = preferencias.cargarAtajo(clave).orElse(predeterminado);
-        atajos.registrar(clave, inicial, accion);
+        if (global) {
+            atajos.registrarGlobal(clave, inicial, accion);
+        } else {
+            atajos.registrar(clave, inicial, accion);
+        }
 
         selector.setDisponible(atajos.estaDisponible());
         selector.setNombre(inicial.nombre());
@@ -76,6 +91,14 @@ final class AtajoConfigurable {
                     selector.mostrarAviso("Ya se usa en este modo");
                     return;
                 }
+            }
+            if (global && atajos.atajoQueUsa(nuevo, clave).isPresent()) {
+                selector.mostrarAviso("Ya lo usa una pestaña");
+                return;
+            }
+            if (!global && atajos.globalQueUsa(nuevo).filter(c -> !c.equals(clave)).isPresent()) {
+                selector.mostrarAviso("Es la parada de emergencia");
+                return;
             }
             atajos.cambiarAtajo(clave, nuevo);
             preferencias.guardarAtajo(clave, nuevo);
