@@ -103,6 +103,16 @@ public class PreferenciasRepository {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
     }
 
+    /** Si al minimizar con algo en marcha se muestra el mini panel flotante. */
+    public boolean cargarMiniPanel() {
+        return prefs.getBoolean("miniPanel", true);
+    }
+
+    public void guardarMiniPanel(boolean mostrar) {
+        prefs.putBoolean("miniPanel", mostrar);
+        guardar();
+    }
+
     // ---- Modo AFK ----
 
     /** Si se pausa al usar el mouse o el teclado (desactivado por defecto). */

@@ -7,49 +7,40 @@ import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.ControlSegmentado;
 import autoclicker.ui.componentes.Etiqueta;
-import autoclicker.ui.componentes.PanelFondo;
+import autoclicker.ui.componentes.PanelDesplazable;
 import autoclicker.ui.componentes.PanelTarjeta;
 import autoclicker.ui.tema.Tema;
 import autoclicker.ui.tema.PreferenciaTema;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.datatransfer.StringSelection;
 import java.awt.*;
-import java.awt.event.KeyEvent;
 
 /**
- * Ventana de opciones que se abre con el engranaje.
- * Permite cambiar el tema y, si el sistema tiene bandeja, elegir si al
- * minimizar la ventana se esconde en ella.
+ * Página de opciones (la última de la barra lateral): tema, parada de
+ * emergencia, modo AFK, perfiles, bandeja y ayuda. Se desplaza si no cabe.
  */
 // Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
 @SuppressWarnings("serial")
-public final class DialogoOpciones extends JDialog {
-
-    private static final int ANCHO_MINIMO = 380;
+final class PanelOpciones extends JPanel {
 
     /**
      * @param selectorParada selector del atajo de la parada de emergencia (lo crea la ventana,
      *                       que es quien registra el atajo)
      */
-    public DialogoOpciones(JFrame duenio, PreferenciasRepository preferencias, JComponent selectorParada,
-                           AjustesAfk afk, GestorPerfiles perfiles) {
-        super(duenio, "Opciones", true);
-
-        PanelFondo raiz = new PanelFondo(new GridBagLayout());
-        raiz.setBorder(new EmptyBorder(22, 22, 20, 22));
-
-        Etiqueta titulo = new Etiqueta("Opciones", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 20f));
-        Etiqueta subtitulo = new Etiqueta("Personaliza la aplicación",
-                Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
+    PanelOpciones(PreferenciasRepository preferencias, JComponent selectorParada,
+                  AjustesAfk afk, GestorPerfiles perfiles) {
+        super(new BorderLayout());
+        setOpaque(false);
+        JPanel raiz = new JPanel(new GridBagLayout());
+        raiz.setOpaque(false);
 
         ControlSegmentado<PreferenciaTema> selectorTema = new ControlSegmentado<>(PreferenciaTema.values());
         selectorTema.setSeleccion(Tema.preferencia());
         selectorTema.alCambiar(tema -> {
             Tema.aplicarPreferencia(tema);
             preferencias.guardarTema(tema.name());
-            repaint();
+            SwingUtilities.getWindowAncestor(this).repaint();
         });
 
         PanelTarjeta tarjetaTema = Diseno.tarjeta("Tema", selectorTema,
@@ -82,31 +73,23 @@ public final class DialogoOpciones extends JDialog {
                     "En la bandeja los atajos siguen funcionando");
         }
 
-        BotonModerno listo = new BotonModerno("Listo", BotonModerno.Variante.PRIMARIO);
-        listo.addActionListener(e -> dispose());
+        ControlSegmentado<Boolean> selectorMini = new ControlSegmentado<>(
+                new Boolean[]{true, false}, new String[]{"Mostrar", "No mostrar"});
+        selectorMini.setSeleccion(preferencias.cargarMiniPanel());
+        selectorMini.alCambiar(preferencias::guardarMiniPanel);
+        PanelTarjeta tarjetaMini = Diseno.tarjeta("Mini panel flotante", selectorMini,
+                "Al minimizar con algo en marcha: un recuadro siempre visible con el estado y Detener");
 
-        agregar(raiz, titulo, 0, 0);
-        agregar(raiz, subtitulo, 1, 2);
-        agregar(raiz, tarjetaTema, 2, 18);
-        agregar(raiz, tarjetaParada, 3, 12);
-        agregar(raiz, tarjetaAfk, 4, 12);
-        agregar(raiz, tarjetaPerfiles, 5, 12);
-        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 6, 12);
-        agregar(raiz, tarjetaSoporte, 7, 12);
-        agregar(raiz, listo, 8, 18);
+        int fila = 0;
+        agregar(raiz, tarjetaTema, fila++, 0);
+        agregar(raiz, tarjetaParada, fila++, 12);
+        agregar(raiz, tarjetaAfk, fila++, 12);
+        agregar(raiz, tarjetaPerfiles, fila++, 12);
+        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, fila++, 12);
+        agregar(raiz, tarjetaMini, fila++, 12);
+        agregar(raiz, tarjetaSoporte, fila, 12);
 
-        // Esc cierra la ventana
-        getRootPane().registerKeyboardAction(e -> dispose(),
-                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
-        getRootPane().setDefaultButton(listo);
-
-        setContentPane(raiz);
-        setAlwaysOnTop(true);
-        setResizable(false);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        pack();
-        if (getWidth() < ANCHO_MINIMO) setSize(ANCHO_MINIMO, getHeight());
-        setLocationRelativeTo(duenio);
+        add(new PanelDesplazable(raiz), BorderLayout.CENTER);
     }
 
     private static void agregar(JPanel panel, JComponent componente, int fila, int espacioArriba) {
@@ -173,7 +156,7 @@ public final class DialogoOpciones extends JDialog {
         menu.add(ninguna);
         menu.addSeparator();
         for (String titulo : VentanasSistema.titulosVisibles()) {
-            if (titulo.equals(getTitle()) || titulo.equals("AutoClicker")) continue;
+            if (titulo.equals("AutoClicker")) continue;
             String corto = titulo.length() > 60 ? titulo.substring(0, 59) + "…" : titulo;
             JMenuItem opcion = new JMenuItem(corto);
             opcion.addActionListener(e -> {
