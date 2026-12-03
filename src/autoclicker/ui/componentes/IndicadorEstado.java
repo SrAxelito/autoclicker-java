@@ -20,6 +20,8 @@ public final class IndicadorEstado extends JComponent {
 
     private String texto = "Listo para iniciar";
     private Tono tono = Tono.INACTIVO;
+    /** Parte hecha de la tarea en curso (0 a 1), o -1 para no mostrar barra. */
+    private double progreso = -1;
     private float fase = 0f;
     private final Timer animacion = new Timer(40, e -> {
         fase = (fase + 0.04f) % 1f;
@@ -30,7 +32,25 @@ public final class IndicadorEstado extends JComponent {
         setFont(Tema.fuente(Font.BOLD, 13f));
     }
 
+    /**
+     * Muestra una barra fina de progreso en el borde inferior (0 a 1), o la
+     * quita con -1. Al volver a {@link Tono#INACTIVO} se quita sola.
+     */
+    public void setProgreso(double fraccion) {
+        double nuevo = (fraccion < 0) ? -1 : Math.min(1.0, fraccion);
+        if (nuevo != progreso) {
+            progreso = nuevo;
+            repaint();
+        }
+    }
+
+    /** El texto que se está mostrando. */
+    public String getTexto() {
+        return texto;
+    }
+
     public void setEstado(String nuevoTexto, Tono nuevoTono) {
+        if (nuevoTono == Tono.INACTIVO) progreso = -1;
         texto = nuevoTexto;
         if (nuevoTono != tono) {
             tono = nuevoTono;
@@ -96,6 +116,17 @@ public final class IndicadorEstado extends JComponent {
         }
         g2.setColor(punto);
         g2.fill(new Ellipse2D.Float(cx - 4, cy - 4, 8, 8));
+
+        if (progreso >= 0) {
+            // Barra fina sobre el borde inferior, dentro de la forma redondeada
+            float x = Tema.RADIO / 2f + 2;
+            float ancho = w - 2 * x;
+            float y = h - 5;
+            g2.setColor(new Color(punto.getRed(), punto.getGreen(), punto.getBlue(), 45));
+            g2.fill(new RoundRectangle2D.Float(x, y, ancho, 3, 3, 3));
+            g2.setColor(punto);
+            g2.fill(new RoundRectangle2D.Float(x, y, Math.max(3, (float) (ancho * progreso)), 3, 3, 3));
+        }
 
         g2.setFont(getFont());
         g2.setColor(colorTexto);

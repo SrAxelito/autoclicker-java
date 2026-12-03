@@ -6,8 +6,8 @@ import autoclicker.servicio.ClickerService;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.ui.ModoGrabacion;
 import autoclicker.ui.VentanaPrincipal;
+import autoclicker.ui.tema.PreferenciaTema;
 import autoclicker.ui.tema.Tema;
-import autoclicker.ui.tema.TemaVisual;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -28,7 +28,7 @@ public class Main {
             } catch (Exception ignored) { }
 
             PreferenciasRepository preferencias = new PreferenciasRepository();
-            Tema.aplicar(TemaVisual.desde(preferencias.cargarTema().orElse(null)));
+            Tema.aplicarPreferencia(PreferenciaTema.desde(preferencias.cargarTema().orElse(null)));
 
             // Primero lo que puede fallar (Robot lanza AWTException): si falla,
             // todavía no se ha registrado la escucha global, que mantiene viva la JVM.

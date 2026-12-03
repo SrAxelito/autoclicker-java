@@ -4,7 +4,7 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v1.9.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v1.10.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
@@ -79,14 +79,23 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 | Modo | Funcionalidad Principal | Dispositivos Involucrados | Atajos Globales Predeterminados |
 | :--- | :--- | :---: | :---: |
-| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms), cuenta regresiva, **Punto fijo** (los clics van siempre a unas coordenadas elegidas con *Elegir punto*) y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla, o si ese monitor se desconecta; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
-| **Autoteclado** | Pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo, espera inicial, repeticiones y opción de **Monitor activo** (pausa la sesión según la posición del cursor en pantalla; las teclas van a la ventana activa). | Teclado | <kbd>F6</kbd> Iniciar / Detener |
+| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms) y **Mantener presionado**, intervalo en ms, s o min, cuenta regresiva, límite de tiempo, **Punto fijo** (los clics van siempre a unas coordenadas elegidas con *Elegir punto*) y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla, o si ese monitor se desconecta; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
+| **Autoteclado** | Pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo (ms, s o min), espera inicial, repeticiones, límite de tiempo y opción de **Monitor activo** (pausa la sesión según la posición del cursor en pantalla; las teclas van a la ventana activa). | Teclado | <kbd>F6</kbd> Iniciar / Detener |
 | **Grabador de Mouse** | Captura y reproducción fiel de cinemática: coordenadas de movimiento, rueda de scroll y eventos de presión/liberación. | Mouse | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
 | **Grabador de Teclado** | Captura precisa de pulsaciones de teclas individuales, modificadores sostenidos y combinaciones complejas. | Teclado | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
 | **Mouse + Teclado** | Automatización combinada y sincronizada de periféricos para macros completas en flujos de trabajo avanzados. | Mouse + Teclado | <kbd>F11</kbd> Grabar · <kbd>F12</kbd> Reproducir |
 
 ### ✨ Aspectos Destacados de las Últimas Versiones
 
+- **v1.10.0 — Grabaciones que no se pierden, Mantener Presionado y Progreso:**
+  - **Grabaciones en todas las pestañas:** *Cargar* y *Guardar* también en Mouse y Teclado, y cada pestaña recuerda sola su última grabación al cerrar el programa. La tarjeta muestra la duración, las acciones y de dónde salió ("grabada hoy a las 20:15").
+  - **Velocidad de reproducción:** ×0.5, ×1, ×2 y ×4.
+  - **Intervalo en ms, s o min** en Autoclicker y Autoteclado: la unidad del campo abre un menú para cambiarla.
+  - **Mantener presionado:** el Autoclicker puede dejar el botón apretado hasta detener.
+  - **Detener después de N minutos** en Autoclicker y Autoteclado.
+  - **Progreso:** barra de progreso y "faltan 8 s" en la barra de estado, también al reproducir.
+  - **Bandeja con estado** (punto verde o rojo y el texto del estado) y **tema "Sistema"**, que sigue el modo claro u oscuro del equipo.
+  - **Publicación automática:** al llegar una versión nueva a `main`, GitHub Actions crea la etiqueta y el Release.
 - **v1.9.0 — Punto Fijo, Bandeja del Sistema y Reproducción más Ligera:**
   - **Punto fijo:** En Autoclicker, los clics pueden ir a un punto de la pantalla en vez de al cursor. Se elige con *Elegir punto*: se lleva el mouse al lugar y a los 3 segundos se toma. El punto se recuerda entre ejecuciones.
   - **Bandeja del sistema:** Al minimizar, AutoClicker se esconde junto al reloj y los atajos siguen funcionando. Desde el icono se vuelve a mostrar o se sale. Se puede cambiar en Opciones (⚙).
@@ -117,14 +126,16 @@ El proyecto incluye scripts autónomos diseñados para compilar, empaquetar y va
 
 ```bash
 # En Windows (o doble clic sobre el archivo):
-construir.bat [version]       # Ejemplo: construir.bat 1.9.0
+construir.bat [version]       # Ejemplo: construir.bat 1.10.0
 
 # En macOS y Linux:
 chmod +x construir.sh
-./construir.sh [version]      # Ejemplo: ./construir.sh 1.9.0
+./construir.sh [version]      # Ejemplo: ./construir.sh 1.10.0
 ```
 
-> **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla). Al publicar una etiqueta `vX.Y.Z`, GitHub Actions usa la de la etiqueta.
+> **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla).
+
+> **Publicar una versión:** basta con subir el número en `VERSION` y llevar ese cambio a `main` con un Pull Request. Al llegar a `main`, GitHub Actions ve que la etiqueta `vX.Y.Z` todavía no existe, la crea, compila en Windows, macOS y Linux y publica el Release con los ejecutables y las notas de los PRs. También se puede publicar subiendo a mano una etiqueta `vX.Y.Z`.
 
 > **Resultado:** Los artefactos generados se sitúan en el directorio `dist/` (comprimidos listos para distribución) y en `build/salida/` (aplicación desempaquetada para validación inmediata).
 

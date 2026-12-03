@@ -1,6 +1,7 @@
 package autoclicker.servicio;
 
 import autoclicker.modelo.Atajo;
+import autoclicker.persistencia.CarpetaDatos;
 import com.github.kwhat.jnativehook.GlobalScreen;
 import com.github.kwhat.jnativehook.NativeHookException;
 import com.github.kwhat.jnativehook.NativeInputEvent;
@@ -422,28 +423,12 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
     private static void prepararCarpetaNativa() {
         if (System.getProperty("jnativehook.lib.path") != null) return;
         try {
-            Path carpeta = carpetaDatosUsuario().resolve("nativo");
+            Path carpeta = CarpetaDatos.usuario().resolve("nativo");
             Files.createDirectories(carpeta);
             System.setProperty("jnativehook.lib.path", carpeta.toString());
         } catch (IOException | SecurityException | InvalidPathException ignorada) {
             // Se deja el comportamiento por defecto de JNativeHook
         }
-    }
-
-    /** Carpeta de datos de la aplicación según el sistema operativo. */
-    static Path carpetaDatosUsuario() {
-        String sistema = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        String inicio = System.getProperty("user.home");
-        if (sistema.contains("win")) {
-            String local = System.getenv("LOCALAPPDATA");
-            return Path.of(local != null && !local.isBlank() ? local : inicio, "AutoClicker");
-        }
-        if (sistema.contains("mac")) {
-            return Path.of(inicio, "Library", "Application Support", "AutoClicker");
-        }
-        String xdg = System.getenv("XDG_DATA_HOME");
-        Path datos = (xdg != null && !xdg.isBlank()) ? Path.of(xdg) : Path.of(inicio, ".local", "share");
-        return datos.resolve("autoclicker");
     }
 
     private static Atajo tecla(int codigo) {

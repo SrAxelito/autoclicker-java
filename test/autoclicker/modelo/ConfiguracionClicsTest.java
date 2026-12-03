@@ -81,4 +81,35 @@ class ConfiguracionClicsTest {
         assertEquals(new Posicion(-1280, 300), fija.posicion());
         assertEquals(base, fija.conPosicion(null));
     }
+
+    @Test
+    void mantenerPresionadoNoSeCombinaConDobleClic() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, true, -1, null, true));
+        assertDoesNotThrow(() -> new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false, -1, null, true));
+    }
+
+    @Test
+    void conMantenerQuitaElDobleClicYConservaLoDemas() {
+        ConfiguracionClics doble = new ConfiguracionClics(250, 40, 2, BotonMouse.DERECHO, true, 1)
+                .conPosicion(new Posicion(5, 6));
+        ConfiguracionClics mantenida = doble.conMantener(true);
+
+        assertTrue(mantenida.mantener());
+        assertFalse(mantenida.dobleClic());
+        assertEquals(new Posicion(5, 6), mantenida.posicion());
+        assertEquals(BotonMouse.DERECHO, mantenida.boton());
+        assertTrue(mantenida.conPosicion(null).mantener(), "conPosicion conserva mantener");
+    }
+
+    @Test
+    void elLimiteDeTiempoVaDe0A24Horas() {
+        ConfiguracionClics base = new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false);
+        assertFalse(base.tieneLimite());
+        assertTrue(base.conLimite(30).tieneLimite());
+        assertEquals(30, base.conLimite(30).conPosicion(new Posicion(1, 1)).conMantener(true).limiteMinutos());
+        assertDoesNotThrow(() -> base.conLimite(ConfiguracionClics.LIMITE_MAXIMO_MINUTOS));
+        assertThrows(IllegalArgumentException.class, () -> base.conLimite(-1));
+        assertThrows(IllegalArgumentException.class, () -> base.conLimite(ConfiguracionClics.LIMITE_MAXIMO_MINUTOS + 1));
+    }
 }

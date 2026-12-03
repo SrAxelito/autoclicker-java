@@ -21,6 +21,29 @@ public record Grabacion(List<EventoMacro> eventos, long duracionMs) {
         return eventos.isEmpty();
     }
 
+    /** Total de acciones grabadas (movimientos, clics, rueda y teclas). */
+    public int cantidadAcciones() {
+        return eventos.size();
+    }
+
+    /**
+     * Solo las acciones que corresponden a ese tipo de grabación: por ejemplo,
+     * al cargar en la pestaña "Mouse" un archivo grabado con mouse y teclado.
+     * La duración se conserva.
+     *
+     * @return esta misma grabación si no hay nada que quitar
+     */
+    public Grabacion soloDe(TipoGrabacion tipo) {
+        List<EventoMacro> filtrados = eventos.stream()
+                .filter(e -> esDeTeclado(e) ? tipo.incluyeTeclado() : tipo.incluyeMouse())
+                .toList();
+        return (filtrados.size() == eventos.size()) ? this : new Grabacion(filtrados, duracionMs);
+    }
+
+    private static boolean esDeTeclado(EventoMacro evento) {
+        return evento instanceof EventoMacro.PresionTecla || evento instanceof EventoMacro.SueltaTecla;
+    }
+
     public long cantidadClics() {
         return eventos.stream().filter(e -> e instanceof EventoMacro.PresionBoton).count();
     }

@@ -7,6 +7,7 @@ import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
 import autoclicker.servicio.EstadoListener;
 import autoclicker.ui.componentes.BotonModerno;
+import autoclicker.ui.componentes.CampoIntervalo;
 import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.ControlSegmentado;
 import autoclicker.ui.componentes.IndicadorEstado;
@@ -27,6 +28,7 @@ import java.util.List;
 final class PanelAutoclicker extends PanelModo implements EstadoListener {
 
     private static final String CLAVE_ATAJO = "atajo"; // se mantiene la clave de versiones anteriores
+    private static final String CLAVE_UNIDAD = "clics.unidadIntervalo";
     private static final int REFRESCO_PROGRESO_MS = 100;
 
     private final ClickerService servicio;
@@ -35,21 +37,24 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
     private final AtajoConfigurable atajo;
 
     // Los valores con los que nacen los campos son los predeterminados de la primera vez
-    private final CampoNumerico intervaloCampo =
-            new CampoNumerico(100, (int) ConfiguracionClics.INTERVALO_MINIMO_MS, 600_000, 10, "ms");
+    private final CampoIntervalo intervaloCampo =
+            new CampoIntervalo(100, ConfiguracionClics.INTERVALO_MINIMO_MS);
     private final CampoNumerico esperaCampo    = new CampoNumerico(3, 0, 60, 1, "s");
     private final CampoNumerico clicsCampo     = new CampoNumerico(0, 0, 10_000_000, 1, "clics");
+    private final CampoNumerico limiteCampo    =
+            new CampoNumerico(0, 0, ConfiguracionClics.LIMITE_MAXIMO_MINUTOS, 1, "min");
     private final ControlSegmentado<BotonMouse> botonControl =
             new ControlSegmentado<>(BotonMouse.values());
-    private final ControlSegmentado<Boolean> tipoControl =
-            new ControlSegmentado<>(new Boolean[]{false, true}, new String[]{"Simple", "Doble"});
+    private final ControlSegmentado<TipoClic> tipoControl = new ControlSegmentado<>(
+            TipoClic.values(), new String[]{"Simple", "Doble", "Mantener"});
     private final SelectorMonitor selectorMonitor = new SelectorMonitor();
     private final SelectorPosicion selectorPosicion = new SelectorPosicion();
 
     private final BotonModerno iniciarBtn = new BotonModerno("Iniciar", BotonModerno.Variante.PRIMARIO);
     private final BotonModerno detenerBtn = new BotonModerno("Detener", BotonModerno.Variante.PELIGRO);
-    private final IndicadorEstado estado = new IndicadorEstado();
     private final Timer relojProgreso = new Timer(REFRESCO_PROGRESO_MS, e -> mostrarProgreso());
+    /** Configuración de la sesión en marcha (o de la última), para calcular el progreso. */
+    private ConfiguracionClics sesion;
 
     PanelAutoclicker(ClickerService servicio, AtajoService atajos, PreferenciasRepository preferencias) {
         this.servicio = servicio;
@@ -57,10 +62,9 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
         this.preferencias = preferencias;
         this.atajo = new AtajoConfigurable(CLAVE_ATAJO, AtajoService.F6, this::alternar, atajos, preferencias);
         atajo.setAlCambiar(this::mostrarAtajo);
-        tipoControl.alCambiar(doble -> {
-            if (Boolean.TRUE.equals(doble) && intervaloCampo.getValor() < ConfiguracionClics.INTERVALO_MINIMO_DOBLE_MS) {
-                intervaloCampo.setValor((int) ConfiguracionClics.INTERVALO_MINIMO_DOBLE_MS);
-            }
+        tipoControl.alCambiar(tipo -> {
+            if (tipo == TipoClic.DOBLE) intervaloCampo.asegurarMinimo(ConfiguracionClics.INTERVALO_MINIMO_DOBLE_MS);
+            actualizarControles();
         });
         mostrarConfiguracion(preferencias.cargarConfiguracionClics(leerConfiguracionParaGuardar()));
         selectorPosicion.setAlCambiar(this::actualizarControles);
@@ -69,10 +73,12 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Intervalo entre clics", intervaloCampo, null),
                 Diseno.tarjeta("Espera inicial", esperaCampo, null)), 0);
-        opciones.agregar(Diseno.tarjeta("Botón del mouse", botonControl, null), 12);
         opciones.agregar(Diseno.dosColumnas(
-                Diseno.tarjeta("Tipo de clic", tipoControl, null),
-                Diseno.tarjeta("Repeticiones", clicsCampo, "0 = repetir hasta detener")), 12);
+                Diseno.tarjeta("Botón del mouse", botonControl, null),
+                Diseno.tarjeta("Tipo de clic", tipoControl, null)), 12);
+        opciones.agregar(Diseno.dosColumnas(
+                Diseno.tarjeta("Repeticiones", clicsCampo, "0 = repetir hasta detener"),
+                Diseno.tarjeta("Detener después de", limiteCampo, "0 = sin límite de tiempo")), 12);
         opciones.agregar(Diseno.tarjeta("Posición del clic", selectorPosicion,
                 "Con un punto fijo el cursor se lleva a ese punto antes de cada clic"), 12);
         if (selectorMonitor.hayMultiplesMonitores()) {
@@ -108,41 +114,52 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
     @Override
     public void guardarParametros() {
         preferencias.guardarConfiguracionClics(leerConfiguracionParaGuardar());
+        preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());
     }
 
     // ---- Parámetros ----
 
+    /** Lo que se elige en "Tipo de clic". */
+    private enum TipoClic { SIMPLE, DOBLE, MANTENER }
+
     /** Configuración para ejecutar la sesión: usa el monitor activo si está disponible, o "Todos". */
     private ConfiguracionClics leerConfiguracionParaTrabajar() {
         return new ConfiguracionClics(
-                intervaloCampo.getValor(),
+                intervaloCampo.getMilisegundos(),
                 clicsCampo.getValor(),
                 esperaCampo.getValor(),
                 botonControl.getSeleccion(),
-                tipoControl.getSeleccion(),
+                tipoControl.getSeleccion() == TipoClic.DOBLE,
                 selectorMonitor.monitorParaTrabajar(),
-                selectorPosicion.getPosicion());
+                selectorPosicion.getPosicion(),
+                tipoControl.getSeleccion() == TipoClic.MANTENER,
+                limiteCampo.getValor());
     }
 
     /** Configuración para persistir: conserva el último monitor elegido o cargado. */
     private ConfiguracionClics leerConfiguracionParaGuardar() {
         return new ConfiguracionClics(
-                intervaloCampo.getValor(),
+                intervaloCampo.getMilisegundos(),
                 clicsCampo.getValor(),
                 esperaCampo.getValor(),
                 botonControl.getSeleccion(),
-                tipoControl.getSeleccion(),
+                tipoControl.getSeleccion() == TipoClic.DOBLE,
                 selectorMonitor.monitorParaGuardar(),
-                selectorPosicion.getPosicion());
+                selectorPosicion.getPosicion(),
+                tipoControl.getSeleccion() == TipoClic.MANTENER,
+                limiteCampo.getValor());
     }
 
     /** Pone una configuración en los campos; cada campo ajusta el valor a sus propios límites. */
     private void mostrarConfiguracion(ConfiguracionClics config) {
-        intervaloCampo.setValor((int) Math.min(config.intervaloMs(), Integer.MAX_VALUE));
+        intervaloCampo.setMilisegundos(config.intervaloMs(),
+                CampoIntervalo.Unidad.desde(preferencias.cargarUnidad(CLAVE_UNIDAD).orElse(null)));
         clicsCampo.setValor(config.maxClics());
+        limiteCampo.setValor(config.limiteMinutos());
         esperaCampo.setValor(config.esperaSegundos());
         botonControl.setSeleccion(config.boton());
-        tipoControl.setSeleccion(config.dobleClic());
+        tipoControl.setSeleccion(config.mantener() ? TipoClic.MANTENER
+                : config.dobleClic() ? TipoClic.DOBLE : TipoClic.SIMPLE);
         selectorMonitor.setMonitor(config.monitor());
         selectorPosicion.setPosicion(config.posicion(), preferencias.cargarUltimaPosicion().orElse(null));
     }
@@ -157,10 +174,12 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
             // Si ya había una sesión en marcha no se inició nada y no habrá aviso de
             // final: la interfaz se deja como está.
             if (!servicio.iniciar(configTrabajo)) return;
+            sesion = configTrabajo;
             relojProgreso.start();
             actualizarControles();
             // Se guarda aquí además de al cerrar, por si el programa no se cierra con la X.
             preferencias.guardarConfiguracionClics(leerConfiguracionParaGuardar());
+            preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());
         } catch (IllegalArgumentException | NullPointerException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Configuración inválida", JOptionPane.WARNING_MESSAGE);
@@ -194,13 +213,25 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
         }
     }
 
-    /** Se ejecuta en el hilo de Swing: lee el contador del servicio en lugar de recibir un aviso por clic. */
+    /**
+     * Se ejecuta en el hilo de Swing: lee el contador y el tiempo del servicio en
+     * lugar de recibir un aviso por clic, y muestra cuánto lleva y cuánto falta.
+     */
     private void mostrarProgreso() {
-        if (servicio.estaPausado()) return;
-        int hechos = servicio.clicsHechos();
-        if (hechos > 0 && servicio.estaCorriendo()) {
-            estado.setEstado("Clicando... " + hechos + " clics", IndicadorEstado.Tono.ACTIVO);
+        if (sesion == null || !servicio.estaCorriendo() || servicio.estaPausado()) return;
+        long ms = servicio.milisegundosEnMarcha();
+        if (ms < 0) return;   // cuenta regresiva: se ve el mensaje del servicio
+        if (sesion.mantener()) {
+            ProgresoSesion p = ProgresoSesion.calcular(0, 0, 0, ms, sesion.limiteMinutos());
+            estado.setEstado("Manteniendo presionado...  ·  " + p.cola(ms), IndicadorEstado.Tono.ACTIVO);
+            estado.setProgreso(p.fraccion());
+            return;
         }
+        int hechos = servicio.clicsHechos();
+        ProgresoSesion p = ProgresoSesion.calcular(hechos, sesion.maxClics(), sesion.intervaloMs(), ms,
+                sesion.limiteMinutos());
+        estado.setEstado(p.texto("Clicando...", hechos, sesion.maxClics(), "clics", ms), IndicadorEstado.Tono.ACTIVO);
+        estado.setProgreso(p.fraccion());
     }
 
     // ---- EstadoListener (llegan desde el hilo de clics) ----
@@ -227,9 +258,12 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
         boolean libre = !servicio.estaCorriendo();
         iniciarBtn.setEnabled(libre);
         detenerBtn.setEnabled(!libre);
-        intervaloCampo.setEnabled(libre);
+        // Al mantener presionado no hay intervalo ni repeticiones
+        boolean repetido = tipoControl.getSeleccion() != TipoClic.MANTENER;
+        intervaloCampo.setEnabled(libre && repetido);
         esperaCampo.setEnabled(libre);
-        clicsCampo.setEnabled(libre);
+        clicsCampo.setEnabled(libre && repetido);
+        limiteCampo.setEnabled(libre);
         botonControl.setEnabled(libre);
         tipoControl.setEnabled(libre);
         selectorPosicion.setEnabled(libre);

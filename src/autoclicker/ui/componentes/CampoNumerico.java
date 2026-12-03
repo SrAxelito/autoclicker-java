@@ -11,12 +11,15 @@ import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
 
 /**
  * Campo numérico con botones − y + a los lados y una unidad (ms, s...).
- * Reemplaza al JSpinner con un aspecto más limpio.
+ * Reemplaza al JSpinner con un aspecto más limpio. La unidad puede abrir un
+ * menú para cambiarla ({@link #setMenuUnidad}).
  */
 // Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
 @SuppressWarnings("serial")
@@ -29,6 +32,8 @@ public final class CampoNumerico extends JPanel {
 
     private final JTextField campo = new CampoTexto();
     private final Etiqueta unidad;
+    private final String textoUnidad;
+    private JPopupMenu menuUnidad;
     private final BotonPaso menos = new BotonPaso(false);
     private final BotonPaso mas = new BotonPaso(true);
 
@@ -60,7 +65,13 @@ public final class CampoNumerico extends JPanel {
             }
         });
 
+        this.textoUnidad = textoUnidad;
         unidad = new Etiqueta(textoUnidad, Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
+        unidad.addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent e) {
+                if (menuUnidad != null && isEnabled()) menuUnidad.show(unidad, 0, unidad.getHeight());
+            }
+        });
 
         JPanel centro = new JPanel(new BorderLayout(2, 0));
         centro.setOpaque(false);
@@ -85,6 +96,19 @@ public final class CampoNumerico extends JPanel {
     public void setValor(int nuevo) {
         valor = limitar(nuevo);
         mostrar();
+    }
+
+    /**
+     * Hace que la unidad se pueda pulsar para abrir ese menú (por ejemplo, para
+     * cambiar de ms a s). Se marca con una flecha pequeña junto a la unidad.
+     */
+    public void setMenuUnidad(JPopupMenu menu) {
+        this.menuUnidad = menu;
+        unidad.setIcon(menu != null ? new FlechaMenu() : null);
+        unidad.setHorizontalTextPosition(SwingConstants.LEFT);
+        unidad.setIconTextGap(4);
+        unidad.setCursor(menu != null ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+        unidad.setToolTipText(menu != null ? "Cambiar la unidad" : null);
     }
 
     @Override
@@ -133,6 +157,23 @@ public final class CampoNumerico extends JPanel {
         g2.setStroke(new BasicStroke(enfocado ? 1.6f : 1f));
         g2.draw(forma);
         g2.dispose();
+    }
+
+    // ---- Flecha que indica que la unidad abre un menú ----
+
+    private static final class FlechaMenu implements Icon {
+        @Override public int getIconWidth()  { return 8; }
+        @Override public int getIconHeight() { return 5; }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            Tema.suavizar(g2);
+            g2.setColor(c.isEnabled() ? Tema.paleta().textoSuave() : Tema.paleta().textoDeshabilitado());
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawPolyline(new int[]{x + 1, x + 4, x + 7}, new int[]{y + 1, y + 4, y + 1}, 3);
+            g2.dispose();
+        }
     }
 
     // ---- Campo de texto que toma sus colores del tema activo ----

@@ -5,6 +5,7 @@ import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
 import autoclicker.modelo.Posicion;
+import autoclicker.modelo.Velocidad;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,7 @@ import java.util.Optional;
 import java.util.prefs.Preferences;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PreferenciasRepositoryTest {
@@ -365,5 +367,69 @@ class PreferenciasRepositoryTest {
 
         repositorio.guardarMinimizarABandeja(true);
         assertTrue(repositorio.cargarMinimizarABandeja());
+    }
+
+    @Test
+    void laVelocidadSeGuardaPorPestanaYPorDefectoEsNormal() {
+        assertEquals(Velocidad.NORMAL, repositorio.cargarVelocidad("velocidad.mouse"));
+
+        repositorio.guardarVelocidad("velocidad.mouse", Velocidad.MUY_RAPIDA);
+        repositorio.guardarVelocidad("velocidad.teclado", Velocidad.LENTA);
+
+        assertEquals(Velocidad.MUY_RAPIDA, repositorio.cargarVelocidad("velocidad.mouse"));
+        assertEquals(Velocidad.LENTA, repositorio.cargarVelocidad("velocidad.teclado"));
+    }
+
+    @Test
+    void laUltimaCarpetaSeRecuerda() {
+        assertTrue(repositorio.cargarUltimaCarpeta().isEmpty());
+        repositorio.guardarUltimaCarpeta("C:\\Users\\alex\\Macros");
+        assertEquals(Optional.of("C:\\Users\\alex\\Macros"), repositorio.cargarUltimaCarpeta());
+        repositorio.guardarUltimaCarpeta("  ");
+        assertEquals(Optional.of("C:\\Users\\alex\\Macros"), repositorio.cargarUltimaCarpeta());
+    }
+
+    @Test
+    void mantenerPresionadoSeGuardaYSeRecupera() {
+        ConfiguracionClics mantenida = new ConfiguracionClics(100, 0, 3, BotonMouse.CENTRAL, false, -1, null, true);
+        repositorio.guardarConfiguracionClics(mantenida);
+        assertEquals(mantenida, repositorio.cargarConfiguracionClics(PREDETERMINADA));
+    }
+
+    @Test
+    void siSeGuardoDobleClicYMantenerAlaVezGanaElDobleClic() {
+        nodo.putBoolean("clics.dobleClic", true);
+        nodo.putBoolean("clics.mantener", true);
+        ConfiguracionClics cargada = repositorio.cargarConfiguracionClics(PREDETERMINADA);
+        assertTrue(cargada.dobleClic());
+        assertFalse(cargada.mantener());
+    }
+
+    @Test
+    void laUnidadDelIntervaloSeGuardaConSuClave() {
+        assertTrue(repositorio.cargarUnidad("clics.unidadIntervalo").isEmpty());
+        repositorio.guardarUnidad("clics.unidadIntervalo", "MIN");
+        assertEquals(Optional.of("MIN"), repositorio.cargarUnidad("clics.unidadIntervalo"));
+    }
+
+    @Test
+    void elLimiteDeTiempoSeGuardaEnAutoclickerYAutoteclado() {
+        ConfiguracionClics clics = PREDETERMINADA.conLimite(45);
+        ConfiguracionTecleo tecleo = new ConfiguracionTecleo(PREDETERMINADA_TECLEO.tecla(), 100, 0, 3, -1, 90);
+
+        repositorio.guardarConfiguracionClics(clics);
+        repositorio.guardarConfiguracionTecleo(tecleo);
+
+        assertEquals(45, repositorio.cargarConfiguracionClics(PREDETERMINADA).limiteMinutos());
+        assertEquals(90, repositorio.cargarConfiguracionTecleo(PREDETERMINADA_TECLEO).limiteMinutos());
+    }
+
+    @Test
+    void unLimiteGuardadoFueraDeRangoSeTomaComoSinLimite() {
+        nodo.putInt("clics.limiteMinutos", 99_999);
+        nodo.putInt("clics.intervaloMs", 250);
+        ConfiguracionClics cargada = repositorio.cargarConfiguracionClics(PREDETERMINADA);
+        assertEquals(0, cargada.limiteMinutos());
+        assertEquals(250, cargada.intervaloMs());
     }
 }

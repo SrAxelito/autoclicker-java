@@ -5,6 +5,7 @@ import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
 import autoclicker.modelo.Posicion;
+import autoclicker.modelo.Velocidad;
 
 import java.util.Optional;
 import java.util.prefs.BackingStoreException;
@@ -21,6 +22,7 @@ public class PreferenciasRepository {
 
     private static final String TEMA = "tema";
     private static final String MINIMIZAR_A_BANDEJA = "minimizarABandeja";
+    private static final String ULTIMA_CARPETA = "archivos.ultimaCarpeta";
 
     private static final String CLICS_INTERVALO = "clics.intervaloMs";
     private static final String CLICS_MAXIMO    = "clics.maxClics";
@@ -31,12 +33,15 @@ public class PreferenciasRepository {
     private static final String CLICS_FIJA      = "clics.posicionFija";
     private static final String CLICS_X         = "clics.posicionX";
     private static final String CLICS_Y         = "clics.posicionY";
+    private static final String CLICS_MANTENER  = "clics.mantener";
+    private static final String CLICS_LIMITE    = "clics.limiteMinutos";
 
     private static final String TECLEO_INTERVALO    = "tecleo.intervaloMs";
     private static final String TECLEO_REPETICIONES = "tecleo.repeticiones";
     private static final String TECLEO_ESPERA       = "tecleo.esperaSegundos";
     private static final String TECLEO_TECLA        = "tecleo.tecla";
     private static final String TECLEO_MONITOR      = "tecleo.monitor";
+    private static final String TECLEO_LIMITE       = "tecleo.limiteMinutos";
 
     private final Preferences prefs;
 
@@ -90,6 +95,16 @@ public class PreferenciasRepository {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
     }
 
+    /** Unidad en la que se escribió un intervalo (ms, s, min), guardada con esa clave. */
+    public Optional<String> cargarUnidad(String clave) {
+        return Optional.ofNullable(prefs.get(clave, null));
+    }
+
+    public void guardarUnidad(String clave, String unidad) {
+        prefs.put(clave, unidad);
+        guardar();
+    }
+
     public void guardarMinimizarABandeja(boolean minimizar) {
         prefs.putBoolean(MINIMIZAR_A_BANDEJA, minimizar);
         guardar();
@@ -118,7 +133,9 @@ public class PreferenciasRepository {
                     monitor,
                     prefs.getBoolean(CLICS_FIJA, predeterminada.usaPosicionFija())
                             ? cargarUltimaPosicion().orElse(predeterminada.posicion())
-                            : null);
+                            : null,
+                    !dobleClic && prefs.getBoolean(CLICS_MANTENER, predeterminada.mantener()),
+                    limiteValido(prefs.getInt(CLICS_LIMITE, predeterminada.limiteMinutos())));
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -147,6 +164,8 @@ public class PreferenciasRepository {
         prefs.putBoolean(CLICS_DOBLE, config.dobleClic());
         prefs.putInt(CLICS_MONITOR, config.monitor());
         prefs.putBoolean(CLICS_FIJA, config.usaPosicionFija());
+        prefs.putBoolean(CLICS_MANTENER, config.mantener());
+        prefs.putInt(CLICS_LIMITE, config.limiteMinutos());
         // El punto se conserva aunque ahora se use el cursor, para no perderlo.
         if (config.usaPosicionFija()) {
             prefs.putInt(CLICS_X, config.posicion().x());
@@ -170,7 +189,8 @@ public class PreferenciasRepository {
             int monitorGuardado = prefs.getInt(TECLEO_MONITOR, predeterminada.monitor());
             int monitor = (monitorGuardado >= ConfiguracionClics.TODOS_LOS_MONITORES)
                     ? monitorGuardado : predeterminada.monitor();
-            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor);
+            int limite = limiteValido(prefs.getInt(TECLEO_LIMITE, predeterminada.limiteMinutos()));
+            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor, limite);
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -182,6 +202,7 @@ public class PreferenciasRepository {
         prefs.putInt(TECLEO_REPETICIONES, config.repeticiones());
         prefs.putInt(TECLEO_ESPERA, config.esperaSegundos());
         prefs.putInt(TECLEO_MONITOR, config.monitor());
+        prefs.putInt(TECLEO_LIMITE, config.limiteMinutos());
         guardar();
     }
 
@@ -190,6 +211,27 @@ public class PreferenciasRepository {
      * @param clave           con la que se guardaron, por ejemplo "repeticiones.mouse"
      * @param predeterminadas valor que se devuelve si no hay nada guardado o no es válido
      */
+    /** Carpeta donde se guardó o se cargó la última grabación, para abrir ahí el diálogo. */
+    public Optional<String> cargarUltimaCarpeta() {
+        return Optional.ofNullable(prefs.get(ULTIMA_CARPETA, null));
+    }
+
+    public void guardarUltimaCarpeta(String carpeta) {
+        if (carpeta == null || carpeta.isBlank()) return;
+        prefs.put(ULTIMA_CARPETA, carpeta);
+        guardar();
+    }
+
+    /** Velocidad de reproducción guardada con esa clave, o NORMAL. */
+    public Velocidad cargarVelocidad(String clave) {
+        return Velocidad.desde(prefs.get(clave, null));
+    }
+
+    public void guardarVelocidad(String clave, Velocidad velocidad) {
+        prefs.put(clave, velocidad.name());
+        guardar();
+    }
+
     public int cargarRepeticiones(String clave, int predeterminadas) {
         int guardadas = prefs.getInt(clave, predeterminadas);
         return (guardadas >= 0) ? guardadas : predeterminadas;
@@ -198,6 +240,11 @@ public class PreferenciasRepository {
     public void guardarRepeticiones(String clave, int repeticiones) {
         prefs.putInt(clave, repeticiones);
         guardar();
+    }
+
+    /** Un límite guardado fuera de rango no invalida lo demás: se toma como "sin límite". */
+    private static int limiteValido(int minutos) {
+        return (minutos >= 0 && minutos <= ConfiguracionClics.LIMITE_MAXIMO_MINUTOS) ? minutos : 0;
     }
 
     private void guardar() {

@@ -1,6 +1,7 @@
 package autoclicker.ui;
 
 import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.persistencia.UltimaGrabacionRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
 import autoclicker.servicio.TecleadorService;
@@ -56,8 +57,9 @@ public final class VentanaPrincipal extends JFrame {
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
         pestanasDeModos.add(new PanelAutoteclado(tecleador, atajos, preferencias));
+        UltimaGrabacionRepository memoria = UltimaGrabacionRepository.predeterminado();
         for (ModoGrabacion grabacion : grabaciones) {
-            pestanasDeModos.add(new PanelMacro(grabacion, atajos, preferencias));
+            pestanasDeModos.add(new PanelMacro(grabacion, atajos, preferencias, memoria));
         }
         this.modos = List.copyOf(pestanasDeModos);
 
@@ -85,6 +87,10 @@ public final class VentanaPrincipal extends JFrame {
         ajustarALaPantalla();
         setLocationRelativeTo(null);
         bandeja = IconoBandeja.instalar(this, preferencias);
+        if (bandeja != null) {
+            // El texto de la bandeja sigue al estado (que cambia con cada clic) una vez por segundo
+            new Timer(1000, e -> actualizarBandeja()).start();
+        }
 
         addWindowListener(new WindowAdapter() {
             @Override public void windowOpened(WindowEvent e) {
@@ -151,6 +157,20 @@ public final class VentanaPrincipal extends JFrame {
         boolean ocupado = modos.stream().anyMatch(ModoPanel::estaOcupado);
         pestanas.setEnabled(!ocupado);
         opcionesBtn.setEnabled(!ocupado);
+        actualizarBandeja();
+    }
+
+    /** El icono de la bandeja muestra si hay algo en marcha y qué dice su estado. */
+    private void actualizarBandeja() {
+        if (bandeja == null) return;
+        ModoPanel enMarcha = modos.stream().filter(ModoPanel::estaOcupado).findFirst().orElse(null);
+        if (enMarcha == null) {
+            bandeja.actualizarEstado(IconoBandeja.Actividad.LIBRE, null);
+        } else {
+            bandeja.actualizarEstado(
+                    enMarcha.estaGrabando() ? IconoBandeja.Actividad.GRABANDO : IconoBandeja.Actividad.ACTIVO,
+                    enMarcha.titulo() + ": " + enMarcha.textoEstado());
+        }
     }
 
     private void abrirOpciones() {
