@@ -27,6 +27,11 @@ final class ControlesFalsos implements Controles {
 
     @Override public synchronized java.awt.Point posicionMouse() { return new java.awt.Point(x, y); }
 
+    /** Qué color "ve" en la pantalla (para los pasos de color). */
+    volatile java.util.function.IntSupplier color = () -> -1;
+
+    @Override public int colorEn(int x, int y) { return color.getAsInt(); }
+
     @Override public synchronized void mousePress(int mascara) {
         acciones.add("presionar " + mascara);
         botones.add(mascara);

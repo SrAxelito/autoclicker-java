@@ -118,9 +118,14 @@ final class PanelRutinas extends PanelModo implements EstadoListener {
                 .ifPresent(ms -> agregar(new Paso.MantenerTecla(t, ms)))));
         agregarBoton("+ Mantener clic", this::agregarMantenerClic);
         agregarBoton("+ Mover mouse", this::agregarMovimiento);
-        JPanel agregar = new JPanel(new GridLayout(2, 3, 8, 8));
+        agregarBoton("+ Esperar color", this::agregarEsperarColor);
+        JPanel rejilla = new JPanel(new GridLayout(2, 3, 8, 8));
+        rejilla.setOpaque(false);
+        botonesPasos.subList(0, 6).forEach(rejilla::add);
+        JPanel agregar = new JPanel(new BorderLayout(0, 8));
         agregar.setOpaque(false);
-        botonesPasos.forEach(agregar::add);
+        agregar.add(rejilla, BorderLayout.CENTER);
+        agregar.add(botonesPasos.get(6), BorderLayout.SOUTH);
 
         JPanel ordenar = new JPanel(new GridLayout(1, 3, 8, 0));
         ordenar.setOpaque(false);
@@ -364,6 +369,56 @@ final class PanelRutinas extends PanelModo implements EstadoListener {
             case 2 -> agregar(new Paso.MoverMouse(0, -n, true));
             case 3 -> agregar(new Paso.MoverMouse(0, n, true));
             default -> tomarPunto(p -> agregar(new Paso.MoverMouse(p.x(), p.y(), false)));
+        }
+    }
+
+    /**
+     * Esperar color: se toma un punto con la cuenta regresiva, se lee su color
+     * en ese momento y se elige si esperar a que aparezca o a que cambie.
+     */
+    private void agregarEsperarColor() {
+        tomarPunto(p -> {
+            int rgb = leerColor(p);
+            if (rgb < 0) {
+                estado.setEstado("No se pudo leer el color de la pantalla", IndicadorEstado.Tono.INACTIVO);
+                return;
+            }
+            JLabel muestra = new JLabel(String.format(java.util.Locale.ROOT, "  #%06X en X: %d, Y: %d", rgb, p.x(), p.y()));
+            muestra.setIcon(new MuestraColor(rgb));
+            ControlSegmentado<Boolean> cambie = new ControlSegmentado<>(new Boolean[]{false, true},
+                    new String[]{"Que aparezca este color", "Que cambie"});
+            CampoNumerico tolerancia = new CampoNumerico(20, 0, Paso.EsperarColor.TOLERANCIA_MAXIMA, 5, "");
+            CampoNumerico maximo = new CampoNumerico(30, 0, 3_600, 5, "s");
+            JPanel panel = new JPanel(new GridLayout(0, 1, 0, 8));
+            panel.add(muestra);
+            panel.add(cambie);
+            panel.add(conEtiqueta("Tolerancia (0 = exacto; sube si la luz del juego cambia):", tolerancia));
+            panel.add(conEtiqueta("Máximo a esperar (0 = sin límite; después sigue igual):", maximo));
+            int r = JOptionPane.showConfirmDialog(this, panel, "Paso: esperar color", JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+            if (r != JOptionPane.OK_OPTION) return;
+            agregar(new Paso.EsperarColor(p.x(), p.y(), rgb, tolerancia.getValor(),
+                    Boolean.TRUE.equals(cambie.getSeleccion()), maximo.getValor() * 1_000L));
+        });
+    }
+
+    private static int leerColor(Posicion p) {
+        try {
+            return new java.awt.Robot().getPixelColor(p.x(), p.y()).getRGB() & 0xFFFFFF;
+        } catch (java.awt.AWTException | RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /** Cuadrito con el color elegido, para el diálogo. */
+    private record MuestraColor(int rgb) implements javax.swing.Icon {
+        @Override public int getIconWidth() { return 18; }
+        @Override public int getIconHeight() { return 18; }
+        @Override public void paintIcon(Component c, java.awt.Graphics g, int x, int y) {
+            g.setColor(new java.awt.Color(rgb));
+            g.fillRect(x, y, 18, 18);
+            g.setColor(java.awt.Color.GRAY);
+            g.drawRect(x, y, 17, 17);
         }
     }
 

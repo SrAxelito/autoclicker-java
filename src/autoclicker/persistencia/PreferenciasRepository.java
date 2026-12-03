@@ -103,6 +103,17 @@ public class PreferenciasRepository {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
     }
 
+    /** Porcentaje de variación aleatoria de los tiempos (0 = desactivada). */
+    public int cargarVariacion() {
+        int v = prefs.getInt("variacion", 0);
+        return (v >= 0 && v <= 50) ? v : 0;
+    }
+
+    public void guardarVariacion(int porcentaje) {
+        prefs.putInt("variacion", porcentaje);
+        guardar();
+    }
+
     /** Si al minimizar con algo en marcha se muestra el mini panel flotante. */
     public boolean cargarMiniPanel() {
         return prefs.getBoolean("miniPanel", true);
