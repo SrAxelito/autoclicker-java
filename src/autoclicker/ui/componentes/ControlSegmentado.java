@@ -28,6 +28,10 @@ public final class ControlSegmentado<T> extends JComponent {
     private int seleccionado = 0;
     private int sobre = -1;
     private boolean proporcional = false;
+    /** La pastilla se desliza desde el segmento anterior: índice "anterior" y avance (1 = llegó). */
+    private int desdeIndice = -1;
+    private double avance = 1;
+    private Animacion deslizar;
     private final List<Consumer<T>> oyentes = new CopyOnWriteArrayList<>();
 
     /** Usa el toString() de cada valor como texto del segmento. */
@@ -113,6 +117,14 @@ public final class ControlSegmentado<T> extends JComponent {
 
     private void seleccionar(int indice) {
         if (indice < 0 || indice >= valores.length || indice == seleccionado) return;
+        if (isShowing()) {
+            desdeIndice = seleccionado;
+            if (deslizar != null) deslizar.cancelar();
+            deslizar = Animacion.correr(Animacion.NORMAL, t -> {
+                avance = t;
+                repaint();
+            }, () -> desdeIndice = -1);
+        }
         seleccionado = indice;
         repaint();
         oyentes.forEach(o -> o.accept(valores[seleccionado]));
@@ -190,15 +202,23 @@ public final class ControlSegmentado<T> extends JComponent {
         FontMetrics fm = g2.getFontMetrics(getFont());
         g2.setFont(getFont());
 
+        // La pastilla del elegido (deslizándose si acaba de cambiar)
+        float px = bordes[seleccionado];
+        float pw = bordes[seleccionado + 1] - bordes[seleccionado];
+        if (desdeIndice >= 0 && avance < 1) {
+            px = (float) Animacion.entre(bordes[desdeIndice], px, avance);
+            pw = (float) Animacion.entre(bordes[desdeIndice + 1] - bordes[desdeIndice], pw, avance);
+        }
+        g2.setColor(isEnabled() ? Tema.paleta().acento() : Tema.paleta().textoDeshabilitado());
+        g2.fill(new RoundRectangle2D.Float(px, RELLENO, pw, h - 2 * RELLENO, Tema.RADIO_CAMPO - 3, Tema.RADIO_CAMPO - 3));
+
         for (int i = 0; i < valores.length; i++) {
             float x = bordes[i];
             float ancho = bordes[i + 1] - bordes[i];
-            boolean activo = i == seleccionado;
+            // El texto va en el color de "encima del acento" mientras la pastilla lo cubre
+            boolean activo = px < x + ancho * 0.6f && px + pw > x + ancho * 0.4f;
 
             if (activo) {
-                g2.setColor(isEnabled() ? Tema.paleta().acento() : Tema.paleta().textoDeshabilitado());
-                g2.fill(new RoundRectangle2D.Float(x, RELLENO, ancho, h - 2 * RELLENO,
-                        Tema.RADIO_CAMPO - 3, Tema.RADIO_CAMPO - 3));
                 g2.setColor(isEnabled() ? Tema.paleta().textoSobreAcento() : Tema.paleta().tarjeta());
             } else {
                 g2.setColor(i == sobre && isEnabled() ? Tema.paleta().texto() : Tema.paleta().textoSuave());

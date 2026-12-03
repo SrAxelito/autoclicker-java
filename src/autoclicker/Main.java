@@ -47,6 +47,7 @@ public class Main {
 
             PreferenciasRepository preferencias = new PreferenciasRepository();
             Tema.aplicarAcento(Acento.desde(preferencias.cargarTexto("acento").orElse(null)));
+            autoclicker.ui.componentes.Animacion.setActivas(preferencias.cargarBooleano("animaciones", true));
             Tema.aplicarPreferencia(PreferenciaTema.desde(preferencias.cargarTema().orElse(null)));
 
             // Primero lo que puede fallar (Robot lanza AWTException): si falla,
