@@ -25,6 +25,7 @@ rem Java que lo busque junto a AutoClicker.jar.
 echo Armando AutoClicker.jar...
 > build\MANIFEST.MF echo Main-Class: autoclicker.Main
 >> build\MANIFEST.MF echo Class-Path: %JNH%
+>> build\MANIFEST.MF echo Implementation-Version: %VERSION%
 jar cfm build\app\AutoClicker.jar build\MANIFEST.MF -C build\clases . || goto error
 copy /y lib\%JNH% build\app\ >nul || goto error
 copy /y LICENSE build\app\ >nul || goto error
@@ -39,6 +40,7 @@ jpackage --type app-image --input build\app --main-jar AutoClicker.jar --main-cl
     --name AutoClicker --app-version %VERSION% --vendor "AutoClicker Java" ^
     --description "Autoclicker y grabador de acciones" --icon recursos\icono.ico ^
     --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata" ^
+    --java-options "-XX:+UseSerialGC -Xmx128m" ^
     --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es" ^
     --dest build\salida || goto error
 
