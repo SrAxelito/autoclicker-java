@@ -9,6 +9,7 @@ import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 import com.github.kwhat.jnativehook.mouse.NativeMouseEvent;
 import com.github.kwhat.jnativehook.mouse.NativeMouseListener;
+import com.github.kwhat.jnativehook.mouse.NativeMouseMotionListener;
 import com.github.kwhat.jnativehook.mouse.NativeMouseWheelEvent;
 import com.github.kwhat.jnativehook.mouse.NativeMouseWheelListener;
 
@@ -37,7 +38,8 @@ import java.util.logging.Logger;
  * Todos los eventos se atienden en el hilo de Swing, pero cada uno conserva
  * el instante en que llegó del sistema (ver {@link DespachoConHora}).
  */
-public class AtajoService implements NativeKeyListener, NativeMouseListener, NativeMouseWheelListener {
+public class AtajoService implements NativeKeyListener, NativeMouseListener, NativeMouseWheelListener,
+        NativeMouseMotionListener {
 
     public static final Atajo F6  = tecla(NativeKeyEvent.VC_F6);
     public static final Atajo F7  = tecla(NativeKeyEvent.VC_F7);
@@ -60,7 +62,8 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
 
     private final Map<String, Atajo> atajos = new HashMap<>();
     private final Map<String, Runnable> acciones = new HashMap<>();
-    private final Set<String> activos = new HashSet<>();
+    /** En orden: si dos activos usan la misma tecla, gana el primero. */
+    private final Set<String> activos = new LinkedHashSet<>();
     /** Atajos que responden siempre, esté visible la pestaña que esté (la parada de emergencia). */
     private final Set<String> globales = new HashSet<>();
     private final List<EntradaListener> oyentes = new CopyOnWriteArrayList<>();
@@ -112,6 +115,7 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
             GlobalScreen.addNativeKeyListener(this);
             GlobalScreen.addNativeMouseListener(this);
             GlobalScreen.addNativeMouseWheelListener(this);
+            GlobalScreen.addNativeMouseMotionListener(this);
             disponible = true;
             fallo = null;
         } catch (NativeHookException e) {
@@ -131,6 +135,7 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
             GlobalScreen.removeNativeKeyListener(this);
             GlobalScreen.removeNativeMouseListener(this);
             GlobalScreen.removeNativeMouseWheelListener(this);
+            GlobalScreen.removeNativeMouseMotionListener(this);
             GlobalScreen.unregisterNativeHook();
         } catch (NativeHookException ignored) {
         }
@@ -197,7 +202,7 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
         return atajos.get(clave);
     }
 
-    /** Solo estos atajos responderán (los del modo visible). */
+    /** Solo estos atajos responderán; si dos usan la misma tecla, gana el que va primero. */
     public void activarSolo(Collection<String> claves) {
         activos.clear();
         activos.addAll(claves);
@@ -330,6 +335,20 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
         if (botonesDeAtajo.remove(e.getButton())) return;
         long instante = instante();
         oyentes.forEach(o -> o.botonSoltado(e, instante));
+    }
+
+    // ---- Movimiento del mouse (para saber si el usuario está usando el PC) ----
+
+    @Override
+    public void nativeMouseMoved(NativeMouseEvent e) {
+        if (oyentes.isEmpty()) return;
+        long instante = instante();
+        oyentes.forEach(o -> o.mouseMovido(e.getX(), e.getY(), instante));
+    }
+
+    @Override
+    public void nativeMouseDragged(NativeMouseEvent e) {
+        nativeMouseMoved(e);
     }
 
     @Override
@@ -481,7 +500,8 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
         }
     }
 
-    private static Atajo tecla(int codigo) {
+    /** Atajo de una tecla sola, con su nombre (código de JNativeHook). */
+    public static Atajo tecla(int codigo) {
         return new Atajo(Atajo.Tipo.TECLA, codigo, 0, NativeKeyEvent.getKeyText(codigo));
     }
 

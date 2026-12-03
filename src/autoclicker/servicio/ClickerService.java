@@ -7,6 +7,7 @@ import autoclicker.modelo.Posicion;
 import java.awt.AWTException;
 import java.awt.Robot;
 import java.awt.event.InputEvent;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -78,6 +79,13 @@ public class ClickerService {
     public ClickerService(Controles controles, Function<Integer, UbicacionCursor> creadorUbicacion) {
         this.controles = controles;
         this.creadorUbicacion = (creadorUbicacion != null) ? creadorUbicacion : UbicacionCursorAwt::new;
+    }
+
+    /** Otras razones para pausar (usuario presente, ventana del juego); se leen al iniciar cada sesión. */
+    private volatile List<CondicionPausa> condiciones = List.of();
+
+    public void setCondiciones(List<CondicionPausa> nuevas) {
+        this.condiciones = (nuevas != null) ? List.copyOf(nuevas) : List.of();
     }
 
     public void setListener(EstadoListener listener) {
@@ -155,7 +163,8 @@ public class ClickerService {
             UbicacionCursor ubicacion = (monitor >= 0)
                     ? creadorUbicacion.apply(monitor)
                     : () -> true;
-            FiltroMonitor filtro = new FiltroMonitor(monitor, ubicacion);
+            FiltroMonitor filtro = new FiltroMonitor(monitor, ubicacion,
+                    FiltroMonitor.ESPERA_REANUDACION_NS, condiciones);
 
             cronometro.empezar(config.limiteMinutos(), System.nanoTime());
             if (config.mantener()) {
@@ -315,7 +324,7 @@ public class ClickerService {
         }
     }
 
-    private static int mascaraDe(BotonMouse boton) {
+    static int mascaraDe(BotonMouse boton) {
         return switch (boton) {
             case IZQUIERDO -> InputEvent.BUTTON1_DOWN_MASK;
             case DERECHO   -> InputEvent.BUTTON3_DOWN_MASK;

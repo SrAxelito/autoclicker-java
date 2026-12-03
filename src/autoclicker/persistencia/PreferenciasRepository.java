@@ -10,6 +10,8 @@ import autoclicker.modelo.Velocidad;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
+import java.util.Set;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
@@ -46,6 +48,8 @@ public class PreferenciasRepository {
     private static final String TECLEO_TECLA        = "tecleo.tecla";
     private static final String TECLEO_MONITOR      = "tecleo.monitor";
     private static final String TECLEO_LIMITE       = "tecleo.limiteMinutos";
+    private static final String TECLEO_MODO         = "tecleo.modo";
+    private static final String TECLEO_ALTERNAS     = "tecleo.alternas";
 
     private final Preferences prefs;
 
@@ -97,6 +101,112 @@ public class PreferenciasRepository {
     /** Si al minimizar la ventana se esconde en la bandeja del sistema (activado por defecto). */
     public boolean cargarMinimizarABandeja() {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
+    }
+
+    /** Si al minimizar con algo en marcha se muestra el mini panel flotante. */
+    public boolean cargarMiniPanel() {
+        return prefs.getBoolean("miniPanel", true);
+    }
+
+    public void guardarMiniPanel(boolean mostrar) {
+        prefs.putBoolean("miniPanel", mostrar);
+        guardar();
+    }
+
+    // ---- Modo AFK ----
+
+    /** Si se pausa al usar el mouse o el teclado (desactivado por defecto). */
+    public boolean cargarPausaAlVolver() {
+        return prefs.getBoolean("afk.pausaAlVolver", false);
+    }
+
+    /** Segundos sin tocar nada antes de reanudar (5 por defecto, entre 1 y 600). */
+    public int cargarSegundosParaReanudar() {
+        int s = prefs.getInt("afk.segundosParaReanudar", 5);
+        return (s >= 1 && s <= 600) ? s : 5;
+    }
+
+    public void guardarPausaAlVolver(boolean activa, int segundos) {
+        prefs.putBoolean("afk.pausaAlVolver", activa);
+        prefs.putInt("afk.segundosParaReanudar", segundos);
+        guardar();
+    }
+
+    /** Claves que dependen de este PC y no viajan en un perfil. */
+    private static final Set<String> SOLO_DE_ESTE_PC = Set.of(ULTIMA_CARPETA);
+
+    /** Todos los ajustes, como texto, para guardarlos en un perfil (sin lo que es solo de este PC). */
+    public Properties exportar() {
+        Properties p = new Properties();
+        try {
+            for (String clave : prefs.keys()) {
+                if (SOLO_DE_ESTE_PC.contains(clave)) continue;
+                String valor = prefs.get(clave, null);
+                if (valor != null) p.setProperty(clave, valor);
+            }
+        } catch (BackingStoreException e) {
+            // Sin acceso a los ajustes: el perfil sale vacío
+        }
+        return p;
+    }
+
+    /** Cambia todos los ajustes por los del perfil (lo que es solo de este PC se queda). */
+    public void reemplazarCon(Properties perfil) {
+        try {
+            for (String clave : prefs.keys()) {
+                if (!SOLO_DE_ESTE_PC.contains(clave)) prefs.remove(clave);
+            }
+        } catch (BackingStoreException e) {
+            // Se ponen encima los del perfil igualmente
+        }
+        aplicar(perfil);
+    }
+
+    /** Pone encima los ajustes dados, sin tocar los demás (para las plantillas). */
+    public void aplicar(Properties ajustes) {
+        for (String clave : ajustes.stringPropertyNames()) {
+            if (!SOLO_DE_ESTE_PC.contains(clave)) prefs.put(clave, ajustes.getProperty(clave));
+        }
+        guardar();
+    }
+
+    /** Un texto cualquiera guardado con su clave; vacío si no hay. */
+    public Optional<String> cargarTexto(String clave) {
+        String t = prefs.get(clave, null);
+        return (t == null || t.isBlank()) ? Optional.empty() : Optional.of(t);
+    }
+
+    public void guardarTexto(String clave, String texto) {
+        if (texto == null || texto.isBlank()) {
+            prefs.remove(clave);
+        } else {
+            prefs.put(clave, texto);
+        }
+        guardar();
+    }
+
+    public long cargarNumero(String clave, long predeterminado) {
+        return prefs.getLong(clave, predeterminado);
+    }
+
+    public void guardarNumero(String clave, long valor) {
+        prefs.putLong(clave, valor);
+        guardar();
+    }
+
+    /** Texto del título de la ventana del juego; vacío si no se usa. */
+    public Optional<String> cargarVentanaJuego() {
+        String t = prefs.get("afk.ventanaJuego", null);
+        return (t == null || t.isBlank()) ? Optional.empty() : Optional.of(t);
+    }
+
+    public void guardarVentanaJuego(String texto) {
+        if (texto == null || texto.isBlank()) {
+            prefs.remove("afk.ventanaJuego");
+        } else {
+            prefs.put("afk.ventanaJuego", texto.trim());
+        }
+        guardar();
     }
 
     /** Unidad en la que se escribió un intervalo (ms, s, min), guardada con esa clave. */
@@ -253,7 +363,14 @@ public class PreferenciasRepository {
             int monitor = (monitorGuardado >= ConfiguracionClics.TODOS_LOS_MONITORES)
                     ? monitorGuardado : predeterminada.monitor();
             int limite = limiteValido(prefs.getInt(TECLEO_LIMITE, predeterminada.limiteMinutos()));
-            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor, limite);
+            ConfiguracionTecleo.Modo modo;
+            try {
+                modo = ConfiguracionTecleo.Modo.valueOf(prefs.get(TECLEO_MODO, predeterminada.modo().name()));
+            } catch (IllegalArgumentException e) {
+                modo = ConfiguracionTecleo.Modo.PULSAR;
+            }
+            return new ConfiguracionTecleo(tecla, intervalo, repeticiones, espera, monitor, limite,
+                    modo, cargarTeclasAlternas());
         } catch (IllegalArgumentException e) {
             return predeterminada; // datos guardados corruptos: se usan los predeterminados
         }
@@ -266,6 +383,8 @@ public class PreferenciasRepository {
         prefs.putInt(TECLEO_ESPERA, config.esperaSegundos());
         prefs.putInt(TECLEO_MONITOR, config.monitor());
         prefs.putInt(TECLEO_LIMITE, config.limiteMinutos());
+        prefs.put(TECLEO_MODO, config.modo().name());
+        guardarTeclasAlternas(config.alternas());
         guardar();
     }
 
@@ -303,6 +422,30 @@ public class PreferenciasRepository {
     public void guardarRepeticiones(String clave, int repeticiones) {
         prefs.putInt(clave, repeticiones);
         guardar();
+    }
+
+    /** Teclas que se alternan después de la principal (se recuerdan aunque el modo no sea "Alternar"). */
+    public List<Atajo> cargarTeclasAlternas() {
+        int cantidad = Math.min(prefs.getInt(TECLEO_ALTERNAS + ".cantidad", 0), ConfiguracionTecleo.MAXIMO_TECLAS - 1);
+        List<Atajo> teclas = new ArrayList<>();
+        for (int i = 0; i < cantidad; i++) {
+            cargarAtajo(TECLEO_ALTERNAS + "." + i)
+                    .filter(a -> a.tipo() == Atajo.Tipo.TECLA)
+                    .ifPresent(teclas::add);
+        }
+        return teclas;
+    }
+
+    private void guardarTeclasAlternas(List<Atajo> teclas) {
+        prefs.putInt(TECLEO_ALTERNAS + ".cantidad", teclas.size());
+        for (int i = 0; i < teclas.size(); i++) {
+            Atajo a = teclas.get(i);
+            String clave = TECLEO_ALTERNAS + "." + i;
+            prefs.put(clave + ".tipo", a.tipo().name());
+            prefs.putInt(clave + ".codigo", a.codigo());
+            prefs.putInt(clave + ".modificadores", a.modificadores());
+            prefs.put(clave + ".nombre", a.nombre());
+        }
     }
 
     /** Un límite guardado fuera de rango no invalida lo demás: se toma como "sin límite". */

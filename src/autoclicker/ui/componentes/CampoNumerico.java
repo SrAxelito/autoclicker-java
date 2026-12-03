@@ -34,6 +34,7 @@ public final class CampoNumerico extends JPanel {
     private final Etiqueta unidad;
     private final String textoUnidad;
     private JPopupMenu menuUnidad;
+    private Runnable alCambiar = () -> { };
     private final BotonPaso menos = new BotonPaso(false);
     private final BotonPaso mas = new BotonPaso(true);
 
@@ -88,6 +89,11 @@ public final class CampoNumerico extends JPanel {
         mostrar();
     }
 
+    /** Se ejecuta cuando el usuario cambia el valor (con − / + o escribiendo). */
+    public void setAlCambiar(Runnable accion) {
+        this.alCambiar = (accion != null) ? accion : () -> { };
+    }
+
     public int getValor() {
         confirmar();
         return valor;
@@ -125,13 +131,17 @@ public final class CampoNumerico extends JPanel {
 
     private void cambiar(int delta) {
         confirmar();
+        int antes = valor;
         setValor(valor + delta);
+        if (valor != antes) alCambiar.run();
     }
 
     private void confirmar() {
         String texto = campo.getText().trim();
         long numero = texto.isEmpty() ? minimo : Long.parseLong(texto);
+        int antes = valor;
         valor = limitar(numero);
+        if (valor != antes) alCambiar.run();
         mostrar();
     }
 

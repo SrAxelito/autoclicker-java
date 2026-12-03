@@ -1,0 +1,176 @@
+package autoclicker.ui;
+
+import autoclicker.RegistroErrores;
+import autoclicker.servicio.VentanasSistema;
+import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.ui.componentes.BotonModerno;
+import autoclicker.ui.componentes.CampoNumerico;
+import autoclicker.ui.componentes.ControlSegmentado;
+import autoclicker.ui.componentes.Etiqueta;
+import autoclicker.ui.componentes.PanelDesplazable;
+import autoclicker.ui.componentes.PanelTarjeta;
+import autoclicker.ui.tema.Tema;
+import autoclicker.ui.tema.PreferenciaTema;
+
+import javax.swing.*;
+import java.awt.datatransfer.StringSelection;
+import java.awt.*;
+
+/**
+ * Página de opciones (la última de la barra lateral): tema, parada de
+ * emergencia, modo AFK, perfiles, bandeja y ayuda. Se desplaza si no cabe.
+ */
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+final class PanelOpciones extends JPanel {
+
+    /**
+     * @param selectorParada selector del atajo de la parada de emergencia (lo crea la ventana,
+     *                       que es quien registra el atajo)
+     */
+    PanelOpciones(PreferenciasRepository preferencias, JComponent selectorParada,
+                  AjustesAfk afk, GestorPerfiles perfiles) {
+        super(new BorderLayout());
+        setOpaque(false);
+        JPanel raiz = new JPanel(new GridBagLayout());
+        raiz.setOpaque(false);
+
+        ControlSegmentado<PreferenciaTema> selectorTema = new ControlSegmentado<>(PreferenciaTema.values());
+        selectorTema.setSeleccion(Tema.preferencia());
+        selectorTema.alCambiar(tema -> {
+            Tema.aplicarPreferencia(tema);
+            preferencias.guardarTema(tema.name());
+            SwingUtilities.getWindowAncestor(this).repaint();
+        });
+
+        PanelTarjeta tarjetaTema = Diseno.tarjeta("Tema", selectorTema,
+                "Sistema sigue el modo claro u oscuro del equipo");
+
+        PanelTarjeta tarjetaParada = Diseno.tarjeta("Parada de emergencia", selectorParada,
+                "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
+
+        PanelTarjeta tarjetaAfk = tarjetaAfk(afk);
+
+        PanelTarjeta tarjetaPerfiles = Diseno.tarjeta("Perfiles", perfiles.botones(),
+                "Guarda los ajustes por juego, o empieza con una plantilla");
+
+        BotonModerno copiarBtn = new BotonModerno("Copiar información para soporte", BotonModerno.Variante.SECUNDARIO);
+        copiarBtn.addActionListener(e -> {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
+                    new StringSelection(RegistroErrores.informeParaSoporte(60)), null);
+            copiarBtn.setText("Copiado: pégalo al pedir ayuda");
+        });
+        PanelTarjeta tarjetaSoporte = Diseno.tarjeta("Ayuda (versión " + RegistroErrores.version() + ")",
+                copiarBtn, "Versión, sistema y los últimos errores registrados");
+
+        PanelTarjeta tarjetaBandeja = null;
+        if (IconoBandeja.esCompatible()) {
+            ControlSegmentado<Boolean> selectorBandeja = new ControlSegmentado<>(
+                    new Boolean[]{true, false}, new String[]{"A la bandeja", "A la barra de tareas"});
+            selectorBandeja.setSeleccion(preferencias.cargarMinimizarABandeja());
+            selectorBandeja.alCambiar(preferencias::guardarMinimizarABandeja);
+            tarjetaBandeja = Diseno.tarjeta("Al minimizar", selectorBandeja,
+                    "En la bandeja los atajos siguen funcionando");
+        }
+
+        ControlSegmentado<Boolean> selectorMini = new ControlSegmentado<>(
+                new Boolean[]{true, false}, new String[]{"Mostrar", "No mostrar"});
+        selectorMini.setSeleccion(preferencias.cargarMiniPanel());
+        selectorMini.alCambiar(preferencias::guardarMiniPanel);
+        PanelTarjeta tarjetaMini = Diseno.tarjeta("Mini panel flotante", selectorMini,
+                "Al minimizar con algo en marcha: un recuadro siempre visible con el estado y Detener");
+
+        int fila = 0;
+        agregar(raiz, tarjetaTema, fila++, 0);
+        agregar(raiz, tarjetaParada, fila++, 12);
+        agregar(raiz, tarjetaAfk, fila++, 12);
+        agregar(raiz, tarjetaPerfiles, fila++, 12);
+        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, fila++, 12);
+        agregar(raiz, tarjetaMini, fila++, 12);
+        agregar(raiz, tarjetaSoporte, fila, 12);
+
+        add(new PanelDesplazable(raiz), BorderLayout.CENTER);
+    }
+
+    private static void agregar(JPanel panel, JComponent componente, int fila, int espacioArriba) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = fila;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(espacioArriba, 0, 0, 0);
+        panel.add(componente, c);
+    }
+
+    /**
+     * Pausas del modo AFK: al usar el mouse o el teclado, y (en Windows) solo
+     * con la ventana del juego al frente.
+     */
+    private PanelTarjeta tarjetaAfk(AjustesAfk afk) {
+        ControlSegmentado<Boolean> alVolver = new ControlSegmentado<>(
+                new Boolean[]{false, true}, new String[]{"No pausar", "Pausar al usar el PC"});
+        CampoNumerico segundos = new CampoNumerico(afk.segundosParaReanudar(), 1, 600, 1, "s");
+        alVolver.setSeleccion(afk.pausaAlVolver());
+        segundos.setEnabled(afk.pausaAlVolver());
+        Runnable guardar = () -> afk.setPausaAlVolver(Boolean.TRUE.equals(alVolver.getSeleccion()), segundos.getValor());
+        alVolver.alCambiar(v -> {
+            segundos.setEnabled(Boolean.TRUE.equals(v));
+            guardar.run();
+        });
+        segundos.setAlCambiar(guardar);
+
+        JPanel filaSegundos = new JPanel(new BorderLayout(10, 0));
+        filaSegundos.setOpaque(false);
+        filaSegundos.add(new Etiqueta("Reanudar tras no tocar nada durante",
+                Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f)), BorderLayout.CENTER);
+        segundos.setPreferredSize(new Dimension(150, segundos.getPreferredSize().height));
+        filaSegundos.add(segundos, BorderLayout.EAST);
+
+        JPanel contenido = new JPanel(new GridLayout(0, 1, 0, 8));
+        contenido.setOpaque(false);
+        contenido.add(alVolver);
+        contenido.add(filaSegundos);
+
+        if (afk.ventanaDisponible()) {
+            BotonModerno elegir = new BotonModerno(textoVentana(afk.ventanaJuego()), BotonModerno.Variante.SECUNDARIO);
+            elegir.addActionListener(e -> elegirVentana(afk, elegir));
+            contenido.add(elegir);
+        }
+        return Diseno.tarjeta("Modo AFK", contenido,
+                "Al pausar, los clics y teclas se detienen hasta que dejes el mouse y el teclado"
+                        + (afk.ventanaDisponible() ? "; con un juego elegido, también si no está al frente" : ""));
+    }
+
+    private static String textoVentana(String juego) {
+        return (juego == null) ? "Solo con el juego al frente: elegir ventana…" : "Solo con \"" + juego + "\" al frente";
+    }
+
+    /** Muestra las ventanas abiertas para elegir la del juego (o "Ninguna"). */
+    private void elegirVentana(AjustesAfk afk, BotonModerno boton) {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem ninguna = new JMenuItem("Ninguna (funciona con cualquier ventana)");
+        ninguna.addActionListener(e -> {
+            afk.setVentanaJuego(null);
+            boton.setText(textoVentana(null));
+        });
+        menu.add(ninguna);
+        menu.addSeparator();
+        for (String titulo : VentanasSistema.titulosVisibles()) {
+            if (titulo.equals("AutoClicker")) continue;
+            String corto = titulo.length() > 60 ? titulo.substring(0, 59) + "…" : titulo;
+            JMenuItem opcion = new JMenuItem(corto);
+            opcion.addActionListener(e -> {
+                // El título puede cambiar (nivel, FPS...): se deja acortarlo a lo que no cambia
+                String texto = (String) JOptionPane.showInputDialog(this,
+                        "Texto que siempre tiene el título del juego (puedes acortarlo):",
+                        "Ventana del juego", JOptionPane.PLAIN_MESSAGE, null, null, titulo);
+                if (texto != null && !texto.isBlank()) {
+                    afk.setVentanaJuego(texto.trim());
+                    boton.setText(textoVentana(texto.trim()));
+                }
+            });
+            menu.add(opcion);
+        }
+        menu.show(boton, 0, boton.getHeight());
+    }
+}

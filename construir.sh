@@ -7,6 +7,7 @@ cd "$(dirname "$0")"
 
 VERSION="${1:-$(tr -d ' \r\n' < VERSION)}"
 JNH="jnativehook-2.2.2.jar"
+JNA="jna-5.18.1.jar"
 NOMBRE="AutoClicker-$VERSION"
 ARQUITECTURA="$(uname -m)"
 case "$ARQUITECTURA" in
@@ -19,15 +20,15 @@ rm -rf build dist
 mkdir -p build/clases build/app build/portable dist
 
 echo "Compilando..."
-javac --release 21 -encoding UTF-8 -cp "lib/$JNH" -d build/clases -sourcepath src src/autoclicker/Main.java
+javac --release 21 -encoding UTF-8 -cp "lib/$JNH:lib/$JNA" -d build/clases -sourcepath src src/autoclicker/Main.java
 
 # JNativeHook (LGPL) va como archivo aparte, sin mezclarlo con el código de
 # AutoClicker, para que cualquiera pueda reemplazarlo. Class-Path le dice a
 # Java que lo busque junto a AutoClicker.jar.
 echo "Armando AutoClicker.jar..."
-printf 'Main-Class: autoclicker.Main\nClass-Path: %s\n' "$JNH" > build/MANIFEST.MF
+printf 'Main-Class: autoclicker.Main\nClass-Path: %s %s\nImplementation-Version: %s\n' "$JNH" "$JNA" "$VERSION" > build/MANIFEST.MF
 jar cfm build/app/AutoClicker.jar build/MANIFEST.MF -C build/clases .
-cp "lib/$JNH" LICENSE build/app/
+cp "lib/$JNH" "lib/$JNA" LICENSE build/app/
 cp -R licencias build/app/
 
 echo "Armando la versión portable..."
@@ -38,7 +39,9 @@ COMUNES=(--type app-image --input build/app --main-jar AutoClicker.jar --main-cl
          --name AutoClicker --app-version "$VERSION" --vendor "AutoClicker Java"
          --description "Autoclicker y grabador de acciones" --dest build/salida
          # Solo los módulos de Java que usa el programa (la app pesa casi la mitad)
-         --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata"
+         --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata,jdk.unsupported"
+         # Poca memoria: un recolector simple y un tope de 128 MB (el programa usa unos pocos MB)
+         --java-options "-XX:+UseSerialGC -Xmx128m"
          --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es")
 
 if [ "$(uname -s)" = "Darwin" ]; then

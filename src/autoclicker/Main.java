@@ -1,8 +1,10 @@
 package autoclicker;
 
+import autoclicker.persistencia.CarpetaDatos;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
+import autoclicker.servicio.RutinaService;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.ui.ModoGrabacion;
 import autoclicker.ui.VentanaPrincipal;
@@ -21,7 +23,21 @@ import java.util.List;
  */
 public class Main {
 
+    /** La ventana, para traerla al frente si se intenta abrir el programa otra vez. */
+    private static volatile VentanaPrincipal ventana;
+
     public static void main(String[] args) {
+        RegistroErrores.iniciar(CarpetaDatos.usuario());
+        InstanciaUnica instancia = new InstanciaUnica(CarpetaDatos.usuario());
+        if (!instancia.adquirir(() -> SwingUtilities.invokeLater(() -> {
+            if (ventana != null) ventana.traerAlFrente();
+        }))) {
+            RegistroErrores.info("Ya había un AutoClicker abierto: se trae al frente y esta copia se cierra");
+            return;
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(instancia::liberar, "liberar-instancia"));
+        Reinicio.configurar(instancia);
+
         SwingUtilities.invokeLater(() -> {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
@@ -35,10 +51,14 @@ public class Main {
             ClickerService clicker;
             TecleadorService tecleador;
             List<ModoGrabacion> grabaciones;
+            RutinaService rutinas;
+            RutinaService antiAfk;
             try {
                 clicker = new ClickerService();
                 tecleador = new TecleadorService();
                 grabaciones = ModoGrabacion.predeterminados();
+                rutinas = new RutinaService();
+                antiAfk = new RutinaService();
             } catch (AWTException e) {
                 mostrarError("No se pudo controlar el mouse o el teclado en este sistema", e);
                 return;
@@ -47,7 +67,8 @@ public class Main {
             AtajoService atajos = new AtajoService();
             atajos.iniciar();
             try {
-                new VentanaPrincipal(atajos, preferencias, clicker, tecleador, grabaciones).setVisible(true);
+                ventana = new VentanaPrincipal(atajos, preferencias, clicker, tecleador, grabaciones, rutinas, antiAfk);
+                ventana.setVisible(true);
             } catch (RuntimeException e) {
                 // Sin ventana no hay forma de cerrar el programa: se libera la escucha
                 // global para que el proceso no quede vivo en segundo plano.
@@ -58,6 +79,7 @@ public class Main {
     }
 
     private static void mostrarError(String titulo, Exception causa) {
+        RegistroErrores.error(titulo, causa);
         String detalle = (causa.getMessage() != null) ? causa.getMessage() : causa.toString();
         JOptionPane.showMessageDialog(null, titulo + ":\n" + detalle, "Error", JOptionPane.ERROR_MESSAGE);
     }

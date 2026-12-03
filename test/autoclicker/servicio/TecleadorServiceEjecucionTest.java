@@ -60,4 +60,32 @@ class TecleadorServiceEjecucionTest {
         assertTrue(controles.contar("tecla+") > 0);
         assertFalse(controles.hayAlgoPresionado());
     }
+
+    private static final Atajo TECLA_D = new Atajo(Atajo.Tipo.TECLA, NativeKeyEvent.VC_D, 0, "D");
+    private static final Atajo TECLA_W = new Atajo(Atajo.Tipo.TECLA, NativeKeyEvent.VC_W, 0, "W");
+
+    @Test
+    void alAlternarPulsaUnaTeclaDistintaCadaVez() throws Exception {
+        servicio().iniciar(new ConfiguracionTecleo(TECLA_A, 20, 5, 0)
+                .conModo(ConfiguracionTecleo.Modo.ALTERNAR, List.of(TECLA_D)));
+        assertEquals("Terminado — 5 pulsaciones", fin.esperar());
+
+        List<String> presionadas = controles.acciones().stream().filter(a -> a.startsWith("tecla+")).toList();
+        assertEquals(List.of("tecla+ " + KeyEvent.VK_A, "tecla+ " + KeyEvent.VK_D, "tecla+ " + KeyEvent.VK_A,
+                "tecla+ " + KeyEvent.VK_D, "tecla+ " + KeyEvent.VK_A), presionadas);
+        assertFalse(controles.hayAlgoPresionado());
+    }
+
+    @Test
+    void mantenerDejaLaTeclaApretadaHastaDetener() throws Exception {
+        TecleadorService s = servicio();
+        s.iniciar(new ConfiguracionTecleo(TECLA_W, 20, 0, 0).conModo(ConfiguracionTecleo.Modo.MANTENER, List.of()));
+        Thread.sleep(200);
+        assertEquals(1, controles.contar("tecla+ " + KeyEvent.VK_W), "se presiona una sola vez");
+        assertTrue(controles.hayAlgoPresionado());
+
+        s.detener();
+        assertEquals("Detenido — tecla soltada", fin.esperar());
+        assertFalse(controles.hayAlgoPresionado());
+    }
 }

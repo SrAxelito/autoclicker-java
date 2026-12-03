@@ -1,12 +1,15 @@
 package autoclicker.ui;
 
+import autoclicker.persistencia.PerfilRepository;
 import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.persistencia.RutinaRepository;
 import autoclicker.persistencia.UltimaGrabacionRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
+import autoclicker.servicio.RutinaService;
 import autoclicker.servicio.TecleadorService;
-import autoclicker.ui.componentes.BotonEngranaje;
-import autoclicker.ui.componentes.ControlSegmentado;
+import autoclicker.RegistroErrores;
+import autoclicker.ui.componentes.BarraLateral;
 import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.Logo;
 import autoclicker.ui.componentes.PanelFondo;
@@ -15,20 +18,23 @@ import autoclicker.ui.tema.Tema;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ventana principal: encabezado, pestañas para cambiar de modo y el
- * contenido del modo elegido.
+ * Ventana principal: a la izquierda la barra con las secciones (cada modo y
+ * Opciones), y a la derecha el título y el contenido de la elegida.
  */
 // Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
 @SuppressWarnings("serial")
 public final class VentanaPrincipal extends JFrame {
 
-    private static final int ANCHO_MINIMO = 550;
+    private static final int ANCHO_MINIMO = 760;
+    private static final String TARJETA_OPCIONES = "opciones";
     /** Lo más baja que se puede dejar la ventana: caben el encabezado, el pie y un poco de las opciones. */
     private static final int ALTO_MINIMO = 440;
     private static final String CLAVE_PARADA = "atajo.emergencia";
@@ -37,11 +43,18 @@ public final class VentanaPrincipal extends JFrame {
     private final AtajoService atajos;
     private final PreferenciasRepository preferencias;
 
-    private final ControlSegmentado<ModoPanel> pestanas;
+    private final BarraLateral barra;
+    private final Etiqueta tituloSeccion = new Etiqueta("", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 20f));
+    private final Etiqueta descripcionSeccion = new Etiqueta("", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
+    /** Aparece al minimizar con algo en marcha (si está activado en Opciones). */
+    private MiniPanel miniPanel;
     private final CardLayout tarjetas = new CardLayout();
     private final JPanel contenido = new JPanel(tarjetas);
-    private final BotonEngranaje opcionesBtn = new BotonEngranaje();
     private final JLabel logo = new JLabel();
+    /** La pestaña que se está viendo. */
+    private ModoPanel visible;
+    /** Pausas del modo AFK (pausar al volver, solo con el juego al frente). */
+    private final AjustesAfk afk;
     /** Atajo que detiene todo, esté visible la pestaña que esté. */
     private final AtajoConfigurable paradaEmergencia;
     /** null si el sistema no tiene bandeja. */
@@ -50,9 +63,12 @@ public final class VentanaPrincipal extends JFrame {
     /**
      * @param grabaciones una pestaña de grabación por cada elemento, en ese orden,
      *                    después de la pestaña del autoteclado
+     * @param rutinas  el que corre las rutinas hechas a mano
+     * @param antiAfk  el que corre el gesto anti-AFK (aparte, para que ambos puedan ir a la vez)
      */
     public VentanaPrincipal(AtajoService atajos, PreferenciasRepository preferencias,
-                            ClickerService clicker, TecleadorService tecleador, List<ModoGrabacion> grabaciones) {
+                            ClickerService clicker, TecleadorService tecleador, List<ModoGrabacion> grabaciones,
+                            RutinaService rutinas, RutinaService antiAfk) {
         super("AutoClicker");
         this.atajos = atajos;
         this.preferencias = preferencias;
@@ -61,6 +77,12 @@ public final class VentanaPrincipal extends JFrame {
         this.paradaEmergencia = new AtajoConfigurable(CLAVE_PARADA, AtajoService.CTRL_ALT_S,
                 this::pararTodo, atajos, preferencias, true);
 
+        this.afk = new AjustesAfk(atajos, preferencias);
+        clicker.setCondiciones(afk.condiciones());
+        tecleador.setCondiciones(afk.condiciones());
+        rutinas.setCondiciones(afk.condiciones());
+        antiAfk.setCondiciones(afk.condiciones());
+
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
         pestanasDeModos.add(new PanelAutoteclado(tecleador, atajos, preferencias));
@@ -68,22 +90,30 @@ public final class VentanaPrincipal extends JFrame {
         for (ModoGrabacion grabacion : grabaciones) {
             pestanasDeModos.add(new PanelMacro(grabacion, atajos, preferencias, memoria));
         }
+        pestanasDeModos.add(new PanelRutinas(rutinas, RutinaRepository.predeterminado(), atajos, preferencias));
+        pestanasDeModos.add(new PanelAntiAfk(antiAfk, atajos, preferencias));
         this.modos = List.copyOf(pestanasDeModos);
 
-        String[] titulos = modos.stream().map(ModoPanel::titulo).toArray(String[]::new);
-        pestanas = new ControlSegmentado<>(modos.toArray(new ModoPanel[0]), titulos);
-        pestanas.setAnchosProporcionales(true);
-        pestanas.alCambiar(this::mostrarModo);
+        List<BarraLateral.Item> items = new ArrayList<>();
+        for (ModoPanel modo : modos) items.add(Secciones.itemDe(modo.titulo()));
+        items.add(Secciones.OPCIONES);
+        barra = new BarraLateral(items);
+        barra.setAlElegir(this::mostrarSeccion);
 
         contenido.setOpaque(false);
         for (ModoPanel modo : modos) {
             contenido.add(modo.vista(), modo.titulo());
             modo.setAlCambiarOcupado(this::actualizarBloqueo);
         }
+        GestorPerfiles perfiles = new GestorPerfiles(this, preferencias, PerfilRepository.predeterminado(), () -> {
+            pararTodo();
+            guardarParametros();
+        });
+        contenido.add(new PanelOpciones(preferencias, paradaEmergencia.selector(), afk, perfiles), TARJETA_OPCIONES);
 
         construirInterfaz();
-        mostrarModo(modos.get(0));
-        opcionesBtn.addActionListener(e -> abrirOpciones());
+        atajosDeTeclado();
+        mostrarSeccion(0);
 
         actualizarColoresDelTema();
         Tema.alCambiar(this::actualizarColoresDelTema);
@@ -98,6 +128,7 @@ public final class VentanaPrincipal extends JFrame {
             // El texto de la bandeja sigue al estado (que cambia con cada clic) una vez por segundo
             new Timer(1000, e -> actualizarBandeja()).start();
         }
+        new Timer(500, e -> actualizarMiniPanel()).start();
 
         addWindowListener(new WindowAdapter() {
             @Override public void windowOpened(WindowEvent e) {
@@ -139,10 +170,57 @@ public final class VentanaPrincipal extends JFrame {
 
     // ---- Modos ----
 
-    private void mostrarModo(ModoPanel modo) {
+    /** Muestra la sección {@code indice} de la barra (los modos y, al final, Opciones). */
+    private void mostrarSeccion(int indice) {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();
-        tarjetas.show(contenido, modo.titulo());
-        atajos.activarSolo(modo.clavesAtajo());
+        BarraLateral.Item item = barra.items().get(indice);
+        tituloSeccion.setText(item.titulo());
+        descripcionSeccion.setText(Secciones.descripcion(item.titulo()));
+        if (indice < modos.size()) {
+            visible = modos.get(indice);
+            tarjetas.show(contenido, visible.titulo());
+        } else {
+            visible = null;
+            tarjetas.show(contenido, TARJETA_OPCIONES);
+        }
+        if (barra.seleccionado() != indice) barra.elegir(indice);
+        actualizarAtajos();
+    }
+
+    /** Ctrl+1…9 cambia de sección; Ctrl+, abre Opciones. */
+    private void atajosDeTeclado() {
+        JRootPane r = getRootPane();
+        int total = barra.items().size();
+        for (int i = 0; i < Math.min(9, total); i++) {
+            int indice = i;
+            String nombre = "seccion" + i;
+            r.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                    .put(KeyStroke.getKeyStroke(KeyEvent.VK_1 + i, InputEvent.CTRL_DOWN_MASK), nombre);
+            r.getActionMap().put(nombre, accion(() -> mostrarSeccion(indice)));
+        }
+        r.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, InputEvent.CTRL_DOWN_MASK), "opciones");
+        r.getActionMap().put("opciones", accion(() -> mostrarSeccion(total - 1)));
+    }
+
+    private static Action accion(Runnable r) {
+        return new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { r.run(); }
+        };
+    }
+
+    /**
+     * Responden los atajos de la pestaña visible y los de las que están en
+     * marcha (para poder detenerlas desde otra pestaña). Si comparten tecla
+     * (F6 en Autoclicker y Autoteclado), gana la que está en marcha.
+     */
+    private void actualizarAtajos() {
+        List<String> claves = new ArrayList<>();
+        for (ModoPanel m : modos) {
+            if (m.estaOcupado()) claves.addAll(m.clavesAtajo());
+        }
+        if (visible != null) claves.addAll(visible.clavesAtajo());
+        atajos.activarSolo(claves);
     }
 
     /** Si la escucha global no arrancó, explica por qué y qué hacer (un solo aviso al abrir). */
@@ -159,30 +237,62 @@ public final class VentanaPrincipal extends JFrame {
         return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /** Mientras un modo está trabajando no se puede cambiar de pestaña ni abrir opciones. */
+    /** Marca en la barra lo que está en marcha y actualiza atajos, bandeja y mini panel. */
     private void actualizarBloqueo() {
-        boolean ocupado = modos.stream().anyMatch(ModoPanel::estaOcupado);
-        pestanas.setEnabled(!ocupado);
-        opcionesBtn.setEnabled(!ocupado);
+        // Varias cosas a la vez: las pestañas siguen activas aunque una esté trabajando
+        for (int i = 0; i < modos.size(); i++) {
+            ModoPanel m = modos.get(i);
+            barra.setActividad(i, !m.estaOcupado() ? BarraLateral.Actividad.LIBRE
+                    : m.estaGrabando() ? BarraLateral.Actividad.GRABANDO : BarraLateral.Actividad.ACTIVA);
+        }
+        actualizarAtajos();
+        actualizarMiniPanel();
         actualizarBandeja();
     }
 
     /** El icono de la bandeja muestra si hay algo en marcha y qué dice su estado. */
     private void actualizarBandeja() {
         if (bandeja == null) return;
-        ModoPanel enMarcha = modos.stream().filter(ModoPanel::estaOcupado).findFirst().orElse(null);
-        if (enMarcha == null) {
+        List<ModoPanel> enMarcha = modos.stream().filter(ModoPanel::estaOcupado).toList();
+        if (enMarcha.isEmpty()) {
             bandeja.actualizarEstado(IconoBandeja.Actividad.LIBRE, null);
-        } else {
-            bandeja.actualizarEstado(
-                    enMarcha.estaGrabando() ? IconoBandeja.Actividad.GRABANDO : IconoBandeja.Actividad.ACTIVO,
-                    enMarcha.titulo() + ": " + enMarcha.textoEstado());
+            return;
         }
+        boolean grabando = enMarcha.stream().anyMatch(ModoPanel::estaGrabando);
+        String detalle = (enMarcha.size() == 1)
+                ? enMarcha.get(0).titulo() + ": " + enMarcha.get(0).textoEstado()
+                : enMarcha.size() + " en marcha: " + String.join(", ", enMarcha.stream().map(ModoPanel::titulo).toList());
+        bandeja.actualizarEstado(grabando ? IconoBandeja.Actividad.GRABANDO : IconoBandeja.Actividad.ACTIVO, detalle);
     }
 
-    private void abrirOpciones() {
-        if (atajos.estaCapturando()) atajos.cancelarCaptura();
-        new DialogoOpciones(this, preferencias, paradaEmergencia.selector()).setVisible(true);
+    /**
+     * El mini panel aparece si hay algo en marcha y la ventana está minimizada
+     * o en la bandeja (y no se desactivó en Opciones).
+     */
+    private void actualizarMiniPanel() {
+        List<ModoPanel> enMarcha = modos.stream().filter(ModoPanel::estaOcupado).toList();
+        boolean minimizada = !isVisible() || (getExtendedState() & Frame.ICONIFIED) != 0;
+        boolean mostrar = !enMarcha.isEmpty() && minimizada && preferencias.cargarMiniPanel();
+        if (!mostrar) {
+            if (miniPanel != null) miniPanel.setVisible(false);
+            return;
+        }
+        if (miniPanel == null) miniPanel = new MiniPanel(preferencias, this::pararTodo, this::traerAlFrente);
+        boolean grabando = enMarcha.stream().anyMatch(ModoPanel::estaGrabando);
+        String titulo = (enMarcha.size() == 1) ? enMarcha.get(0).titulo()
+                : String.join(" + ", enMarcha.stream().map(ModoPanel::titulo).toList());
+        miniPanel.mostrar(titulo, enMarcha.get(0).textoEstado(),
+                grabando ? BarraLateral.Actividad.GRABANDO : BarraLateral.Actividad.ACTIVA);
+        if (!miniPanel.isVisible()) miniPanel.setVisible(true);
+    }
+
+    /** Muestra la ventana al frente (también si estaba en la bandeja). La usa una segunda instancia. */
+    public void traerAlFrente() {
+        setVisible(true);
+        setExtendedState(getExtendedState() & ~Frame.ICONIFIED);
+        if (miniPanel != null) miniPanel.setVisible(false);
+        toFront();
+        requestFocus();
     }
 
     /** Parada de emergencia: detiene lo que esté en marcha en cualquier pestaña. */
@@ -194,48 +304,68 @@ public final class VentanaPrincipal extends JFrame {
     // ---- Construcción de la interfaz ----
 
     private void construirInterfaz() {
-        // Arriba va lo que no cambia de alto; el modo elegido se queda con el resto,
-        // así que es el único que cede cuando la ventana se achica.
-        JPanel arriba = new JPanel(new LayoutPila());
-        arriba.setOpaque(false);
-        Diseno.Pila pila = new Diseno.Pila(arriba);
-        pila.agregar(encabezado(), 0);
-        pila.agregar(pestanas, 18);
+        // Izquierda: logo, nombre y la barra de secciones
+        Etiqueta nombre = new Etiqueta("AutoClicker", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 17f));
+        Etiqueta version = new Etiqueta(textoVersion(), Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 11f));
+        JPanel textos = new JPanel(new GridLayout(2, 1, 0, 0));
+        textos.setOpaque(false);
+        textos.add(nombre);
+        textos.add(version);
+        JPanel marca = new JPanel(new BorderLayout(10, 0));
+        marca.setOpaque(false);
+        marca.setBorder(new EmptyBorder(0, 6, 20, 0));
+        marca.add(logo, BorderLayout.WEST);
+        marca.add(textos, BorderLayout.CENTER);
 
-        PanelFondo raiz = new PanelFondo(new BorderLayout(0, 18));
-        raiz.setBorder(new EmptyBorder(22, 22, 22, 22));
+        JPanel lateral = new PanelLateral();
+        lateral.setLayout(new BorderLayout());
+        lateral.setBorder(new EmptyBorder(22, 14, 18, 14));
+        lateral.add(marca, BorderLayout.NORTH);
+        lateral.add(barra, BorderLayout.CENTER);
+
+        // Derecha: título de la sección y su contenido
+        JPanel cabecera = new JPanel(new GridLayout(2, 1, 0, 2));
+        cabecera.setOpaque(false);
+        cabecera.add(tituloSeccion);
+        cabecera.add(descripcionSeccion);
+
+        JPanel principal = new JPanel(new BorderLayout(0, 18));
+        principal.setOpaque(false);
+        principal.setBorder(new EmptyBorder(24, 24, 22, 24));
+        principal.add(cabecera, BorderLayout.NORTH);
+        principal.add(contenido, BorderLayout.CENTER);
+
+        PanelFondo raiz = new PanelFondo(new BorderLayout());
         raiz.setFocusable(true); // recibe el foco al abrir, así ningún campo aparece seleccionado
-        raiz.add(arriba, BorderLayout.NORTH);
-        raiz.add(contenido, BorderLayout.CENTER);
+        raiz.add(lateral, BorderLayout.WEST);
+        raiz.add(principal, BorderLayout.CENTER);
 
         setContentPane(raiz);
     }
 
-    private JComponent encabezado() {
-        Etiqueta titulo = new Etiqueta("AutoClicker", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 22f));
-        Etiqueta subtitulo = new Etiqueta("Automatiza clics, movimientos y teclas",
-                Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
+    private static String textoVersion() {
+        String v = RegistroErrores.version();
+        return v.equals("desarrollo") ? "versión de desarrollo" : "versión " + v;
+    }
 
-        JPanel textos = new JPanel(new GridLayout(2, 1, 0, 2));
-        textos.setOpaque(false);
-        textos.add(titulo);
-        textos.add(subtitulo);
+    /** Fondo de la barra lateral: un poco distinto del contenido, con una línea a la derecha. */
+    private static final class PanelLateral extends JPanel {
+        PanelLateral() {
+            setOpaque(false);
+        }
 
-        JPanel esquina = new JPanel(new BorderLayout());
-        esquina.setOpaque(false);
-        esquina.add(opcionesBtn, BorderLayout.NORTH);
-
-        JPanel panel = new JPanel(new BorderLayout(14, 0));
-        panel.setOpaque(false);
-        panel.add(logo, BorderLayout.WEST);
-        panel.add(textos, BorderLayout.CENTER);
-        panel.add(esquina, BorderLayout.EAST);
-        return panel;
+        @Override
+        protected void paintComponent(Graphics g) {
+            g.setColor(Tema.mezclar(Tema.paleta().fondo(), Tema.paleta().tarjeta(), 0.55f));
+            g.fillRect(0, 0, getWidth(), getHeight());
+            g.setColor(Tema.paleta().borde());
+            g.fillRect(getWidth() - 1, 0, 1, getHeight());
+        }
     }
 
     /** El logo es una imagen, así que se vuelve a dibujar con el acento del tema nuevo. */
     private void actualizarColoresDelTema() {
-        logo.setIcon(new ImageIcon(Logo.crear(44)));
+        logo.setIcon(new ImageIcon(Logo.crear(36)));
         setIconImages(Logo.iconosVentana());
         if (bandeja != null) bandeja.actualizarImagen();
         repaint();

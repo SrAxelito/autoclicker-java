@@ -355,4 +355,21 @@ class AtajoServiceTest {
         assertTrue(servicio.atajoQueUsa(AtajoService.CTRL_ALT_S, "emergencia").isEmpty());
         assertEquals("Ctrl + Alt + S", AtajoService.CTRL_ALT_S.nombre());
     }
+
+    @Test
+    void siDosActivosUsanLaMismaTeclaGanaElPrimero() {
+        int[] otro = {0};
+        servicio.registrar("teclado", AtajoService.F6, () -> otro[0]++);
+
+        servicio.activarSolo(List.of("teclado", "iniciar"));
+        presionar(F6);
+        soltar(F6);
+        assertEquals(1, otro[0]);
+        assertEquals(0, disparos);
+
+        avanzar(10);
+        servicio.activarSolo(List.of("iniciar", "teclado"));
+        presionar(F6);
+        assertEquals(1, disparos);
+    }
 }

@@ -2,6 +2,7 @@ package autoclicker.servicio;
 
 import autoclicker.modelo.ConfiguracionClics;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -37,9 +38,10 @@ public class FiltroMonitor {
     private final int monitor;
     private final UbicacionCursor ubicacion;
     private final long esperaReanudacionNs;
+    private final List<CondicionPausa> condiciones;
 
     private boolean pausado;
-    private boolean desconectado;
+    private String motivoPausa;
     private long instanteRetornoNs;
 
     public FiltroMonitor(int monitor, UbicacionCursor ubicacion) {
@@ -47,11 +49,20 @@ public class FiltroMonitor {
     }
 
     public FiltroMonitor(int monitor, UbicacionCursor ubicacion, long esperaReanudacionNs) {
+        this(monitor, ubicacion, esperaReanudacionNs, List.of());
+    }
+
+    /**
+     * @param condiciones otras razones para pausar (usuario presente, ventana del juego...),
+     *                    que se revisan después del monitor
+     */
+    public FiltroMonitor(int monitor, UbicacionCursor ubicacion, long esperaReanudacionNs,
+                         List<CondicionPausa> condiciones) {
         this.monitor = monitor;
         this.ubicacion = (ubicacion != null) ? ubicacion : () -> true;
         this.esperaReanudacionNs = esperaReanudacionNs;
+        this.condiciones = (condiciones != null) ? List.copyOf(condiciones) : List.of();
         this.pausado = false;
-        this.desconectado = false;
         this.instanteRetornoNs = -1;
     }
 
@@ -69,70 +80,77 @@ public class FiltroMonitor {
 
     /** true si la pausa actual se debe a que el monitor objetivo no está conectado. */
     public boolean monitorDesconectado() {
-        return pausado && desconectado;
+        return pausado && mensajeDesconectado().equals(motivoPausa);
     }
 
     public String mensajePausa() {
-        if (monitorDesconectado()) {
-            return "En pausa: el Monitor " + (monitor + 1) + " no está conectado";
-        }
+        return (motivoPausa != null) ? motivoPausa : mensajeFuera();
+    }
+
+    private String mensajeFuera() {
         return "En pausa: el cursor está fuera del Monitor " + (monitor + 1);
+    }
+
+    private String mensajeDesconectado() {
+        return "En pausa: el Monitor " + (monitor + 1) + " no está conectado";
+    }
+
+    /** Por qué habría que estar en pausa ahora, o null si se puede actuar. */
+    private String motivoDeBloqueo(long ahoraNs) {
+        if (!esTodos() && !ubicacion.estaEnMonitorObjetivo()) {
+            return ubicacion.monitorConectado() ? mensajeFuera() : mensajeDesconectado();
+        }
+        for (CondicionPausa condicion : condiciones) {
+            if (condicion.bloquea(ahoraNs)) return condicion.motivo();
+        }
+        return null;
     }
 
     /**
      * Evalúa si en el instante dado se puede ejecutar la acción programada.
+     * Tras una pausa, se reanuda cuando no hay ningún motivo durante 500 ms seguidos.
+     * Si durante la pausa cambia el motivo (por ejemplo, el monitor se desconecta),
+     * se vuelve a avisar {@link CambioEstado#PAUSADO} para actualizar el mensaje.
      *
      * @param ahoraNs marca de tiempo en nanosegundos (System.nanoTime())
      * @return la decisión tomada: si puede actuar y si se produjo un cambio de estado
      */
     public Decision evaluar(long ahoraNs) {
-        if (esTodos()) {
+        if (esTodos() && condiciones.isEmpty()) {
             return new Decision(true, CambioEstado.NINGUNO);
         }
 
-        boolean dentro = ubicacion.estaEnMonitorObjetivo();
+        String motivo = motivoDeBloqueo(ahoraNs);
 
         if (pausado) {
-            if (!dentro) {
-                // Sigue fuera: se reinicia cualquier contador de retorno
+            if (motivo != null) {
+                // Sigue habiendo motivo: se reinicia cualquier contador de retorno
                 instanteRetornoNs = -1;
-                boolean ahoraDesconectado = !ubicacion.monitorConectado();
-                if (ahoraDesconectado != desconectado) {
-                    // Se conectó o se desconectó durante la pausa: se avisa otra
-                    // vez para que se muestre el mensaje que corresponde.
-                    desconectado = ahoraDesconectado;
+                if (!motivo.equals(motivoPausa)) {
+                    motivoPausa = motivo;
                     return new Decision(false, CambioEstado.PAUSADO);
                 }
                 return new Decision(false, CambioEstado.NINGUNO);
             }
-
-            // El cursor está dentro del monitor objetivo
             if (instanteRetornoNs < 0) {
                 instanteRetornoNs = ahoraNs;
             }
-
             if (ahoraNs - instanteRetornoNs >= esperaReanudacionNs) {
-                // Se cumplió el plazo continuo de 500 ms: reanudar
+                // 500 ms seguidos sin motivo: reanudar
                 pausado = false;
-                desconectado = false;
+                motivoPausa = null;
                 instanteRetornoNs = -1;
                 return new Decision(true, CambioEstado.REANUDADO);
-            } else {
-                // Aún no transcurren los 500 ms continuos
-                return new Decision(false, CambioEstado.NINGUNO);
             }
-        } else {
-            // Estaba activo
-            if (dentro) {
-                // Sigue dentro: actuar normalmente
-                return new Decision(true, CambioEstado.NINGUNO);
-            } else {
-                // Salió del monitor objetivo (o este ya no existe): pausar
-                pausado = true;
-                desconectado = !ubicacion.monitorConectado();
-                instanteRetornoNs = -1;
-                return new Decision(false, CambioEstado.PAUSADO);
-            }
+            return new Decision(false, CambioEstado.NINGUNO);
         }
+
+        if (motivo == null) {
+            return new Decision(true, CambioEstado.NINGUNO);
+        }
+        pausado = true;
+        motivoPausa = motivo;
+        instanteRetornoNs = -1;
+        return new Decision(false, CambioEstado.PAUSADO);
     }
 }
