@@ -4,7 +4,7 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v1.8.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v1.9.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
@@ -87,12 +87,11 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 ### ✨ Aspectos Destacados de las Últimas Versiones
 
-- **Próxima versión (en `develop`):**
+- **v1.9.0 — Punto Fijo, Bandeja del Sistema y Reproducción más Ligera:**
   - **Punto fijo:** En Autoclicker, los clics pueden ir a un punto de la pantalla en vez de al cursor. Se elige con *Elegir punto*: se lleva el mouse al lugar y a los 3 segundos se toma. El punto se recuerda entre ejecuciones.
   - **Bandeja del sistema:** Al minimizar, AutoClicker se esconde junto al reloj y los atajos siguen funcionando. Desde el icono se vuelve a mostrar o se sale. Se puede cambiar en Opciones (⚙).
   - **Monitor desconectado:** Si el monitor activo se desconecta, la sesión lo avisa ("el Monitor N no está conectado") y se reanuda cuando vuelve.
   - **Reproducción más ligera:** Las grabaciones se reproducen sin espera activa, como el autoclicker, y ya no ocupan parte de un núcleo del procesador.
-
 - **v1.8.0 — Autoteclado, Monitor Activo y Optimización para Juegos:**
   - **Autoteclado:** Nueva pestaña que pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo, espera inicial, repeticiones y atajo propio; nunca deja teclas presionadas al detener.
   - **Monitor activo:** En Autoclicker y Autoteclado se elige un monitor; mientras el cursor está en otro, la sesión se pausa y se reanuda medio segundo después de volver. El monitor elegido se recuerda aunque un día no esté conectado.
@@ -118,11 +117,11 @@ El proyecto incluye scripts autónomos diseñados para compilar, empaquetar y va
 
 ```bash
 # En Windows (o doble clic sobre el archivo):
-construir.bat [version]       # Ejemplo: construir.bat 1.8.0
+construir.bat [version]       # Ejemplo: construir.bat 1.9.0
 
 # En macOS y Linux:
 chmod +x construir.sh
-./construir.sh [version]      # Ejemplo: ./construir.sh 1.8.0
+./construir.sh [version]      # Ejemplo: ./construir.sh 1.9.0
 ```
 
 > **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla). Al publicar una etiqueta `vX.Y.Z`, GitHub Actions usa la de la etiqueta.
