@@ -127,7 +127,6 @@ public class ClickerService {
     // ---- Lógica interna ----
 
     private void ejecutar(ConfiguracionClics config) {
-        int hechos = 0;
         String mensajeFinal = "Detenido";
         pausado.set(false);
         try {
@@ -136,73 +135,118 @@ public class ClickerService {
                 Thread.sleep(1000);
             }
 
-            listener.alCambiarEstado("Clicando...");
             int mascara = mascaraDe(config.boton());
-            long pausaPresionMs = pausaPresionMs(config);
-            long pausaDobleMs = pausaDobleClicMs(config);
-            long intervaloNs = TimeUnit.MILLISECONDS.toNanos(config.intervaloMs());
-            long siguiente = System.nanoTime();   // instante en que debe empezar el próximo clic
-
             int monitor = monitorEfectivo(config);
             UbicacionCursor ubicacion = (monitor >= 0)
                     ? creadorUbicacion.apply(monitor)
                     : () -> true;
             FiltroMonitor filtro = new FiltroMonitor(monitor, ubicacion);
-            Posicion posicion = config.posicion();
 
-            while (corriendo.get() && (config.esInfinito() || hechos < config.maxClics())) {
-                FiltroMonitor.Decision decision = filtro.evaluar(System.nanoTime());
-                if (decision.cambio() == FiltroMonitor.CambioEstado.PAUSADO) {
-                    pausado.set(true);
-                    listener.alCambiarEstado(filtro.mensajePausa());
-                } else if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
-                    pausado.set(false);
-                    listener.alCambiarEstado("Clicando...");
-                }
-
-                if (!decision.puedeActuar()) {
-                    Thread.sleep(PASO_REVISION_PAUSA_MS);
-                    continue;
-                }
-
-                if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
-                    siguiente = System.nanoTime();
-                }
-
-                if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
-                clic(mascara, pausaPresionMs);
-                if (config.dobleClic()) {
-                    if (pausaDobleMs > 0) Thread.sleep(pausaDobleMs);
-                    clic(mascara, pausaPresionMs);
-                }
-                hechos = clics.incrementAndGet();
-
-                // Al llegar al último clic no hay nada que esperar
-                if (!config.esInfinito() && hechos >= config.maxClics()) break;
-
-                siguiente += intervaloNs;
-                if (siguiente - System.nanoTime() > 0) {
-                    esperarHasta(siguiente);
-                } else {
-                    // El clic tardó más que el intervalo: no se acumula "deuda" ni se
-                    // disparan clics seguidos para recuperar el tiempo perdido.
-                    siguiente = System.nanoTime();
-                }
-            }
-
-            if (!config.esInfinito() && hechos >= config.maxClics()) {
-                mensajeFinal = "Terminado — " + hechos + " clics";
+            if (config.mantener()) {
+                mantenerPresionado(config, mascara, filtro);
             } else {
-                mensajeFinal = "Detenido — " + hechos + " clics";
+                clicar(config, mascara, filtro);
             }
+            mensajeFinal = mensajeFinal(config);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            mensajeFinal = "Detenido — " + hechos + " clics";
+            mensajeFinal = mensajeFinal(config);
         } finally {
             pausado.set(false);
             corriendo.set(false);
             listener.alTerminar(mensajeFinal);
         }
+    }
+
+    private String mensajeFinal(ConfiguracionClics config) {
+        if (config.mantener()) return "Detenido — botón soltado";
+        int hechos = clics.get();
+        boolean completo = !config.esInfinito() && hechos >= config.maxClics();
+        return (completo ? "Terminado — " : "Detenido — ") + hechos + " clics";
+    }
+
+    /** Clics repetidos con el intervalo y las repeticiones de la configuración. */
+    private void clicar(ConfiguracionClics config, int mascara, FiltroMonitor filtro) throws InterruptedException {
+        listener.alCambiarEstado("Clicando...");
+        long pausaPresionMs = pausaPresionMs(config);
+        long pausaDobleMs = pausaDobleClicMs(config);
+        long intervaloNs = TimeUnit.MILLISECONDS.toNanos(config.intervaloMs());
+        long siguiente = System.nanoTime();   // instante en que debe empezar el próximo clic
+        Posicion posicion = config.posicion();
+        int hechos = 0;
+
+        while (corriendo.get() && (config.esInfinito() || hechos < config.maxClics())) {
+            FiltroMonitor.Decision decision = revisarMonitor(filtro, "Clicando...");
+            if (!decision.puedeActuar()) {
+                Thread.sleep(PASO_REVISION_PAUSA_MS);
+                continue;
+            }
+            if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
+                siguiente = System.nanoTime();
+            }
+
+            if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
+            clic(mascara, pausaPresionMs);
+            if (config.dobleClic()) {
+                if (pausaDobleMs > 0) Thread.sleep(pausaDobleMs);
+                clic(mascara, pausaPresionMs);
+            }
+            hechos = clics.incrementAndGet();
+
+            // Al llegar al último clic no hay nada que esperar
+            if (!config.esInfinito() && hechos >= config.maxClics()) break;
+
+            siguiente += intervaloNs;
+            if (siguiente - System.nanoTime() > 0) {
+                esperarHasta(siguiente);
+            } else {
+                // El clic tardó más que el intervalo: no se acumula "deuda" ni se
+                // disparan clics seguidos para recuperar el tiempo perdido.
+                siguiente = System.nanoTime();
+            }
+        }
+    }
+
+    /**
+     * Deja el botón presionado hasta que se detenga. Si el cursor sale del
+     * monitor activo, lo suelta mientras está fuera y lo vuelve a presionar al
+     * volver. Al terminar, por cualquier motivo, el botón siempre queda suelto.
+     */
+    private void mantenerPresionado(ConfiguracionClics config, int mascara, FiltroMonitor filtro)
+            throws InterruptedException {
+        String mensaje = "Manteniendo presionado...";
+        listener.alCambiarEstado(mensaje);
+        Posicion posicion = config.posicion();
+        boolean presionado = false;
+        try {
+            while (corriendo.get()) {
+                FiltroMonitor.Decision decision = revisarMonitor(filtro, mensaje);
+                if (decision.puedeActuar() && !presionado) {
+                    if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
+                    robot.mousePress(mascara);
+                    presionado = true;
+                } else if (!decision.puedeActuar() && presionado) {
+                    robot.mouseRelease(mascara);
+                    presionado = false;
+                }
+                Thread.sleep(PASO_REVISION_PAUSA_MS);
+            }
+        } finally {
+            if (presionado) robot.mouseRelease(mascara);
+        }
+    }
+
+    /** Evalúa el filtro de monitor y avisa al listener si la sesión se pausó o se reanudó. */
+    private FiltroMonitor.Decision revisarMonitor(FiltroMonitor filtro, String mensajeAlReanudar) {
+        FiltroMonitor.Decision decision = filtro.evaluar(System.nanoTime());
+        if (decision.cambio() == FiltroMonitor.CambioEstado.PAUSADO) {
+            pausado.set(true);
+            listener.alCambiarEstado(filtro.mensajePausa());
+        } else if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
+            pausado.set(false);
+            listener.alCambiarEstado(mensajeAlReanudar);
+        }
+        return decision;
     }
 
     private void clic(int mascara, long pausaPresionMs) throws InterruptedException {

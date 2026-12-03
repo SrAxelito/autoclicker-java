@@ -13,6 +13,8 @@ import java.util.Objects;
  * @param dobleClic       si cada clic debe ser doble
  * @param monitor         monitor objetivo (-1 = todos, 0 = Monitor 1, etc.)
  * @param posicion        punto fijo donde hacer clic; null = donde esté el cursor
+ * @param mantener        si en vez de clics repetidos se deja el botón presionado hasta
+ *                        detener (no se usan el intervalo ni las repeticiones)
  */
 public record ConfiguracionClics(
         long intervaloMs,
@@ -21,7 +23,8 @@ public record ConfiguracionClics(
         BotonMouse boton,
         boolean dobleClic,
         int monitor,
-        Posicion posicion) {
+        Posicion posicion,
+        boolean mantener) {
 
     public static final long INTERVALO_MINIMO_MS = 10;
     public static final long INTERVALO_MINIMO_DOBLE_MS = 20;
@@ -34,6 +37,11 @@ public record ConfiguracionClics(
     public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton,
                               boolean dobleClic, int monitor) {
         this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, null);
+    }
+
+    public ConfiguracionClics(long intervaloMs, int maxClics, int esperaSegundos, BotonMouse boton,
+                              boolean dobleClic, int monitor, Posicion posicion) {
+        this(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, posicion, false);
     }
 
     public ConfiguracionClics {
@@ -53,6 +61,9 @@ public record ConfiguracionClics(
         if (monitor < TODOS_LOS_MONITORES) {
             throw new IllegalArgumentException("El monitor no puede ser menor que " + TODOS_LOS_MONITORES + ".");
         }
+        if (mantener && dobleClic) {
+            throw new IllegalArgumentException("No se puede mantener presionado y hacer doble clic a la vez.");
+        }
     }
 
     public boolean esInfinito() {
@@ -66,6 +77,12 @@ public record ConfiguracionClics(
 
     /** La misma configuración, con otro punto fijo (null = donde esté el cursor). */
     public ConfiguracionClics conPosicion(Posicion nueva) {
-        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, nueva);
+        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic, monitor, nueva, mantener);
+    }
+
+    /** La misma configuración, manteniendo presionado o no (si se mantiene, deja de ser doble clic). */
+    public ConfiguracionClics conMantener(boolean nuevo) {
+        return new ConfiguracionClics(intervaloMs, maxClics, esperaSegundos, boton, dobleClic && !nuevo,
+                monitor, posicion, nuevo);
     }
 }
