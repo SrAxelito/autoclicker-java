@@ -32,7 +32,9 @@ import java.util.Locale;
  * grabación en sí no se guarda y se pierde al cerrar el programa, salvo
  * que se guarde explícitamente en un archivo en los modos que lo soportan.
  */
-class PanelMacro extends PanelModo implements EstadoListener {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+final class PanelMacro extends PanelModo implements EstadoListener {
 
     private static final int REFRESCO_GRABACION_MS = 200;
 

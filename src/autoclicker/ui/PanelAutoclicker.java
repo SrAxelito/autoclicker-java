@@ -22,7 +22,9 @@ import java.util.List;
  * Los parámetros se guardan al iniciar y al cerrar la ventana, y se
  * recuperan al abrir el programa.
  */
-class PanelAutoclicker extends PanelModo implements EstadoListener {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+final class PanelAutoclicker extends PanelModo implements EstadoListener {
 
     private static final String CLAVE_ATAJO = "atajo"; // se mantiene la clave de versiones anteriores
     private static final int REFRESCO_PROGRESO_MS = 100;

@@ -18,11 +18,11 @@ move /y "%JUNIT%.descarga" "%JUNIT%" >nul || goto error
 echo Compilando el programa...
 if exist build\pruebas rmdir /s /q build\pruebas
 mkdir build\pruebas\app build\pruebas\tests
-javac --release 21 -encoding UTF-8 -cp %JNH% -d build\pruebas\app -sourcepath src src\autoclicker\Main.java || goto error
+javac -Xlint:all -Werror --release 21 -encoding UTF-8 -cp %JNH% -d build\pruebas\app -sourcepath src src\autoclicker\Main.java || goto error
 
 rem Si agregas pruebas en un paquete nuevo, anade aqui su carpeta.
 echo Compilando las pruebas...
-javac --release 21 -encoding UTF-8 -cp "build\pruebas\app;%JNH%;%JUNIT%" -d build\pruebas\tests ^
+javac -Xlint:all -Werror --release 21 -encoding UTF-8 -cp "build\pruebas\app;%JNH%;%JUNIT%" -d build\pruebas\tests ^
     test\autoclicker\modelo\*.java test\autoclicker\persistencia\*.java test\autoclicker\servicio\*.java || goto error
 
 rem headless: las pruebas no abren ventanas ni mueven el mouse, asi corren en cualquier maquina.

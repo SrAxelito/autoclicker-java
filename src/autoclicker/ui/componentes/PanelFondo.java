@@ -8,7 +8,9 @@ import java.awt.*;
 /**
  * Panel que usa el color de fondo del tema activo.
  */
-public class PanelFondo extends JPanel {
+// Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
+@SuppressWarnings("serial")
+public final class PanelFondo extends JPanel {
 
     public PanelFondo(LayoutManager layout) {
         super(layout);
