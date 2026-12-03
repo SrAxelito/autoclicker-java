@@ -309,4 +309,50 @@ class AtajoServiceTest {
         assertEquals("No se pudo activar la escucha global", fallo.resumen());
         assertTrue(fallo.ayuda().contains("algo raro"));
     }
+
+    // ---- Atajos globales (parada de emergencia) ----
+
+    private static final int CTRL_ALT = NativeInputEvent.CTRL_L_MASK | NativeInputEvent.ALT_L_MASK;
+
+    @Test
+    void unAtajoGlobalRespondeAunqueSuPestanaNoEsteActiva() {
+        int[] paradas = {0};
+        servicio.registrarGlobal("emergencia", AtajoService.CTRL_ALT_S, () -> paradas[0]++);
+        servicio.activarSolo(List.of());   // ninguna pestaña activa
+
+        presionar(NativeKeyEvent.VC_S, CTRL_ALT);
+        assertEquals(1, paradas[0]);
+        assertTrue(recibidos.isEmpty(), "la tecla del atajo no llega a la grabación");
+    }
+
+    @Test
+    void elAtajoGlobalGanaSiCoincideConElDeUnaPestana() {
+        int[] paradas = {0};
+        servicio.registrarGlobal("emergencia", AtajoService.F6, () -> paradas[0]++);
+
+        presionar(F6);
+        assertEquals(1, paradas[0]);
+        assertEquals(0, disparos);
+    }
+
+    @Test
+    void sinLosModificadoresNoEsLaParada() {
+        int[] paradas = {0};
+        servicio.registrarGlobal("emergencia", AtajoService.CTRL_ALT_S, () -> paradas[0]++);
+        servicio.setTolerarModificadores(true);   // ni siquiera al reproducir
+
+        presionar(NativeKeyEvent.VC_S);
+        assertEquals(0, paradas[0]);
+    }
+
+    @Test
+    void diceQueAtajoYaUsaUnaTecla() {
+        servicio.registrarGlobal("emergencia", AtajoService.CTRL_ALT_S, () -> { });
+
+        assertEquals("emergencia", servicio.globalQueUsa(AtajoService.CTRL_ALT_S).orElseThrow());
+        assertTrue(servicio.globalQueUsa(AtajoService.F6).isEmpty());
+        assertEquals("iniciar", servicio.atajoQueUsa(AtajoService.F6, "emergencia").orElseThrow());
+        assertTrue(servicio.atajoQueUsa(AtajoService.CTRL_ALT_S, "emergencia").isEmpty());
+        assertEquals("Ctrl + Alt + S", AtajoService.CTRL_ALT_S.nombre());
+    }
 }

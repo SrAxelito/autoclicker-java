@@ -46,6 +46,9 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
     public static final Atajo F10 = tecla(NativeKeyEvent.VC_F10);
     public static final Atajo F11 = tecla(NativeKeyEvent.VC_F11);
     public static final Atajo F12 = tecla(NativeKeyEvent.VC_F12);
+    /** Parada de emergencia de fábrica: Ctrl + Alt + S. */
+    public static final Atajo CTRL_ALT_S = new Atajo(Atajo.Tipo.TECLA, NativeKeyEvent.VC_S,
+            Atajo.CTRL | Atajo.ALT, nombreTecla(NativeKeyEvent.VC_S, Atajo.CTRL | Atajo.ALT));
 
     /**
      * Al mantener una tecla, el sistema repite el aviso de "presionada" cada
@@ -58,6 +61,8 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
     private final Map<String, Atajo> atajos = new HashMap<>();
     private final Map<String, Runnable> acciones = new HashMap<>();
     private final Set<String> activos = new HashSet<>();
+    /** Atajos que responden siempre, esté visible la pestaña que esté (la parada de emergencia). */
+    private final Set<String> globales = new HashSet<>();
     private final List<EntradaListener> oyentes = new CopyOnWriteArrayList<>();
 
     /** Teclas que el sistema reporta como presionadas, con el instante de su último aviso. */
@@ -146,6 +151,42 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
     public void registrar(String clave, Atajo atajo, Runnable accion) {
         atajos.put(clave, atajo);
         acciones.put(clave, accion);
+    }
+
+    /**
+     * Registra un atajo que responde siempre, sin importar qué pestaña está
+     * visible, y antes que cualquier otro (por ejemplo, la parada de emergencia).
+     */
+    public void registrarGlobal(String clave, Atajo atajo, Runnable accion) {
+        registrar(clave, atajo, accion);
+        globales.add(clave);
+    }
+
+    /**
+     * La clave del atajo global que ya usa esa misma tecla o botón (con los
+     * mismos modificadores), para no repetirlo en otro atajo.
+     */
+    public Optional<String> globalQueUsa(Atajo entrada) {
+        for (String clave : globales) {
+            Atajo a = atajos.get(clave);
+            if (a != null && a.tipo() == entrada.tipo() && a.codigo() == entrada.codigo()
+                    && a.modificadores() == entrada.modificadores()) {
+                return Optional.of(clave);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** La clave de cualquier atajo (de cualquier pestaña) que usa esa entrada, salvo {@code excepto}. */
+    public Optional<String> atajoQueUsa(Atajo entrada, String excepto) {
+        for (Map.Entry<String, Atajo> e : atajos.entrySet()) {
+            Atajo a = e.getValue();
+            if (!e.getKey().equals(excepto) && a.tipo() == entrada.tipo() && a.codigo() == entrada.codigo()
+                    && a.modificadores() == entrada.modificadores()) {
+                return Optional.of(e.getKey());
+            }
+        }
+        return Optional.empty();
     }
 
     public void cambiarAtajo(String clave, Atajo nuevo) {
@@ -346,6 +387,11 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
     // ---- Búsqueda de atajos activos ----
 
     private Runnable buscarTecla(int codigo, int mods) {
+        // Los globales primero: la parada de emergencia gana siempre
+        for (String clave : globales) {
+            Atajo a = atajos.get(clave);
+            if (a != null && a.coincideConTecla(codigo, mods)) return acciones.get(clave);
+        }
         for (String clave : activos) {
             Atajo a = atajos.get(clave);
             if (a != null && a.coincideConTecla(codigo, mods)) return acciones.get(clave);
@@ -360,6 +406,10 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
     }
 
     private Runnable buscarBoton(int boton) {
+        for (String clave : globales) {
+            Atajo a = atajos.get(clave);
+            if (a != null && a.coincideConBoton(boton)) return acciones.get(clave);
+        }
         for (String clave : activos) {
             Atajo a = atajos.get(clave);
             if (a != null && a.coincideConBoton(boton)) return acciones.get(clave);

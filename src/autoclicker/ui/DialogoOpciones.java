@@ -25,14 +25,18 @@ public final class DialogoOpciones extends JDialog {
 
     private static final int ANCHO_MINIMO = 380;
 
-    public DialogoOpciones(JFrame duenio, PreferenciasRepository preferencias) {
+    /**
+     * @param selectorParada selector del atajo de la parada de emergencia (lo crea la ventana,
+     *                       que es quien registra el atajo)
+     */
+    public DialogoOpciones(JFrame duenio, PreferenciasRepository preferencias, JComponent selectorParada) {
         super(duenio, "Opciones", true);
 
         PanelFondo raiz = new PanelFondo(new GridBagLayout());
         raiz.setBorder(new EmptyBorder(22, 22, 20, 22));
 
         Etiqueta titulo = new Etiqueta("Opciones", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 20f));
-        Etiqueta subtitulo = new Etiqueta("Personaliza cómo se ve la aplicación",
+        Etiqueta subtitulo = new Etiqueta("Personaliza la aplicación",
                 Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 13f));
 
         ControlSegmentado<PreferenciaTema> selectorTema = new ControlSegmentado<>(PreferenciaTema.values());
@@ -45,6 +49,9 @@ public final class DialogoOpciones extends JDialog {
 
         PanelTarjeta tarjetaTema = Diseno.tarjeta("Tema", selectorTema,
                 "Sistema sigue el modo claro u oscuro del equipo");
+
+        PanelTarjeta tarjetaParada = Diseno.tarjeta("Parada de emergencia", selectorParada,
+                "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
 
         PanelTarjeta tarjetaBandeja = null;
         if (IconoBandeja.esCompatible()) {
@@ -62,8 +69,9 @@ public final class DialogoOpciones extends JDialog {
         agregar(raiz, titulo, 0, 0);
         agregar(raiz, subtitulo, 1, 2);
         agregar(raiz, tarjetaTema, 2, 18);
-        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 3, 12);
-        agregar(raiz, listo, 4, 18);
+        agregar(raiz, tarjetaParada, 3, 12);
+        if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, 4, 12);
+        agregar(raiz, listo, 5, 18);
 
         // Esc cierra la ventana
         getRootPane().registerKeyboardAction(e -> dispose(),

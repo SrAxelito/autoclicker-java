@@ -31,6 +31,7 @@ public final class VentanaPrincipal extends JFrame {
     private static final int ANCHO_MINIMO = 550;
     /** Lo más baja que se puede dejar la ventana: caben el encabezado, el pie y un poco de las opciones. */
     private static final int ALTO_MINIMO = 440;
+    private static final String CLAVE_PARADA = "atajo.emergencia";
 
     private final List<ModoPanel> modos;
     private final AtajoService atajos;
@@ -41,6 +42,8 @@ public final class VentanaPrincipal extends JFrame {
     private final JPanel contenido = new JPanel(tarjetas);
     private final BotonEngranaje opcionesBtn = new BotonEngranaje();
     private final JLabel logo = new JLabel();
+    /** Atajo que detiene todo, esté visible la pestaña que esté. */
+    private final AtajoConfigurable paradaEmergencia;
     /** null si el sistema no tiene bandeja. */
     private IconoBandeja bandeja;
 
@@ -53,6 +56,10 @@ public final class VentanaPrincipal extends JFrame {
         super("AutoClicker");
         this.atajos = atajos;
         this.preferencias = preferencias;
+
+        // Antes que las pestañas, para que ninguna pueda tomar su misma tecla
+        this.paradaEmergencia = new AtajoConfigurable(CLAVE_PARADA, AtajoService.CTRL_ALT_S,
+                this::pararTodo, atajos, preferencias, true);
 
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
@@ -175,7 +182,13 @@ public final class VentanaPrincipal extends JFrame {
 
     private void abrirOpciones() {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();
-        new DialogoOpciones(this, preferencias).setVisible(true);
+        new DialogoOpciones(this, preferencias, paradaEmergencia.selector()).setVisible(true);
+    }
+
+    /** Parada de emergencia: detiene lo que esté en marcha en cualquier pestaña. */
+    private void pararTodo() {
+        if (atajos.estaCapturando()) atajos.cancelarCaptura();
+        modos.forEach(ModoPanel::detenerTodo);
     }
 
     // ---- Construcción de la interfaz ----
