@@ -13,4 +13,14 @@ public interface UbicacionCursor {
      *         false si está en otro monitor o si no se puede determinar
      */
     boolean estaEnMonitorObjetivo();
+
+    /**
+     * Si el monitor objetivo está conectado en este momento. Solo se consulta
+     * mientras el cursor está fuera de él, para explicar por qué se pausó.
+     *
+     * @return true por defecto (se asume conectado si no se puede saber)
+     */
+    default boolean monitorConectado() {
+        return true;
+    }
 }
