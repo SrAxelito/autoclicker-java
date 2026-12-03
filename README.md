@@ -4,17 +4,18 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v1.11.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v2.0.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
+[![Modo AFK](https://img.shields.io/badge/modo-AFK-8957e5?style=flat-square)](#-guía-para-juegos-afk)
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
-[![Pruebas](https://img.shields.io/badge/pruebas-117%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
+[![Pruebas](https://img.shields.io/badge/pruebas-275%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
 [![Build](https://img.shields.io/github/actions/workflow/status/SrAxelito/autoclicker-java/compilar.yml?branch=main&style=flat-square&label=build)](https://github.com/SrAxelito/autoclicker-java/actions/workflows/compilar.yml)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green?style=flat-square)](LICENSE)
 
 <p align="center">
-  <b>AutoClicker Java</b> es una solución moderna y ligera diseñada para la automatización cinemática y de entrada en sistemas de escritorio. Combina la potencia del subsistema nativo de <code>java.awt.Robot</code> con la captura global no bloqueante de <code>JNativeHook</code>, ofreciendo clics de cadencia ultra-estable, grabación/reproducción fiel de macros, persistencia desacoplada y una interfaz ergonómica con soporte de temas claro y oscuro.
+  <b>AutoClicker Java</b> es una solución moderna y ligera diseñada para la automatización cinemática y de entrada en sistemas de escritorio. Combina la potencia del subsistema nativo de <code>java.awt.Robot</code> con la captura global no bloqueante de <code>JNativeHook</code>, ofreciendo clics de cadencia ultra-estable, grabación/reproducción fiel de macros, rutinas y anti-AFK para juegos, perfiles por juego y una interfaz ergonómica con soporte de temas claro y oscuro.
 </p>
 
 ---
@@ -45,7 +46,8 @@
 
 | Plataforma | Paquete de Distribución | Runtime Java | Características Principales | Descarga |
 | :--- | :--- | :---: | :--- | :---: |
-| **Windows** | `AutoClicker-*-windows-x64.zip` | **Integrado** (No requiere Java) | Binario `.exe` nativo optimizado con runtime embebido. | [Obtener](https://github.com/SrAxelito/autoclicker-java/releases/latest) |
+| **Windows (instalador)** | `AutoClicker-*-windows-instalador.exe` | **Integrado** (No requiere Java) | Se instala sin permisos de administrador, con accesos en el menú Inicio y el escritorio. Recomendado. | [Obtener](https://github.com/SrAxelito/autoclicker-java/releases/latest) |
+| **Windows (zip)** | `AutoClicker-*-windows-x64.zip` | **Integrado** (No requiere Java) | La misma aplicación sin instalar: se descomprime y se abre `AutoClicker.exe`. | [Obtener](https://github.com/SrAxelito/autoclicker-java/releases/latest) |
 | **macOS** | `AutoClicker-*-macos-arm64.zip` | **Integrado** (No requiere Java) | Aplicación nativa `.app` compilada para procesadores Apple Silicon (M1/M2/M3/M4). | [Obtener](https://github.com/SrAxelito/autoclicker-java/releases/latest) |
 | **Linux** | `AutoClicker-*-linux-x64.tar.gz` | **Integrado** (No requiere Java) | Paquete binario portable optimizado para sesiones X11 / Xorg. | [Obtener](https://github.com/SrAxelito/autoclicker-java/releases/latest) |
 | **Universal (Portable)** | `AutoClicker-*-portable.zip` | Requiere **Java 21+** | Compatible con cualquier arquitectura y SO, incluyendo Mac Intel (x86_64). | [Obtener](https://github.com/SrAxelito/autoclicker-java/releases/latest) |
@@ -63,60 +65,73 @@ flowchart LR
    Dirígete a la sección de [Releases](https://github.com/SrAxelito/autoclicker-java/releases/latest) y descarga el archivo comprimido correspondiente a tu sistema operativo.
 2. **Paso 2: Descomprimir y Abrir**  
    Extrae el archivo en el directorio de tu preferencia (Escritorio, Documentos o almacenamiento portátil) y ejecuta la aplicación directamente:
-   - **Windows:** Ejecuta `AutoClicker.exe`.  
+   - **Windows:** Abre el instalador `AutoClicker-*-windows-instalador.exe` y sigue los pasos (o descomprime el zip y ejecuta `AutoClicker.exe`).  
      *(Si aparece la advertencia de SmartScreen, pulsa en "Más información" → "Ejecutar de todas formas").*
    - **macOS:** Mueve `AutoClicker.app` a tu carpeta de *Aplicaciones*. La primera vez, haz clic derecho sobre la app y selecciona **Abrir**. Concede los permisos en `Configuración del Sistema → Privacidad y seguridad` en **Accesibilidad** y **Monitoreo de entrada**.
    - **Linux:** Descomprime con `tar -xzf AutoClicker-*-linux-x64.tar.gz` y ejecuta `./AutoClicker/bin/AutoClicker` dentro de una sesión de escritorio **X11** (*Ubuntu en Xorg*).
-   - **Portable:** Ejecuta con doble clic sobre `AutoClicker.jar` o mediante `java -jar AutoClicker.jar` (manteniendo `jnativehook-2.2.2.jar` en la misma carpeta).
+   - **Portable:** Ejecuta con doble clic sobre `AutoClicker.jar` o mediante `java -jar AutoClicker.jar` (manteniendo `jnativehook-2.2.2.jar` y `jna-5.18.1.jar` en la misma carpeta).
 3. **Paso 3: Configurar Atajos y Automatizar**  
-   Selecciona el modo deseado en las pestañas superiores, ajusta el intervalo o las repeticiones y utiliza los atajos globales de teclado o botones laterales de mouse para iniciar y detener las tareas sin necesidad de tener la ventana en primer plano.
+   Elige la sección en la barra de la izquierda, ajusta el intervalo o las repeticiones y utiliza los atajos globales de teclado o botones laterales de mouse para iniciar y detener las tareas sin necesidad de tener la ventana en primer plano.
 
 ---
 
 ## 🎛️ Visión General y Modos de Operación
 
-La aplicación se estructura en cinco pestañas modulares e independientes. Para garantizar máxima ergonomía y evitar disparos accidentales, los atajos globales asignados a cada función responden exclusivamente cuando su respectiva pestaña se encuentra seleccionada.
+<p align="center">
+  <img src="docs/capturas/autoclicker.png" alt="Ventana de AutoClicker 2.0 con la barra lateral" width="520">
+</p>
 
-| Modo | Funcionalidad Principal | Dispositivos Involucrados | Atajos Globales Predeterminados |
-| :--- | :--- | :---: | :---: |
-| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms) y **Mantener presionado**, intervalo en ms, s o min, cuenta regresiva, límite de tiempo, **Puntos fijos** (los clics van a uno o varios puntos elegidos con *Agregar punto*, en rotación) y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla, o si ese monitor se desconecta; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
-| **Autoteclado** | Pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo (ms, s o min), espera inicial, repeticiones, límite de tiempo y opción de **Monitor activo** (pausa la sesión según la posición del cursor en pantalla; las teclas van a la ventana activa). | Teclado | <kbd>F6</kbd> Iniciar / Detener |
-| **Grabador de Mouse** | Captura y reproducción fiel de cinemática: coordenadas de movimiento, rueda de scroll y eventos de presión/liberación. | Mouse | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
-| **Grabador de Teclado** | Captura precisa de pulsaciones de teclas individuales, modificadores sostenidos y combinaciones complejas. | Teclado | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
-| **Mouse + Teclado** | Automatización combinada y sincronizada de periféricos para macros completas en flujos de trabajo avanzados. | Mouse + Teclado | <kbd>F11</kbd> Grabar · <kbd>F12</kbd> Reproducir |
+La ventana tiene una **barra lateral** con siete secciones en tres grupos y **Opciones** abajo. Un punto verde marca lo que está en marcha (rojo si está grabando), y se pueden tener **varias cosas en marcha a la vez**. Los atajos de cada sección responden cuando está visible o en marcha; la **parada de emergencia** (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd>) detiene todo desde cualquier lado.
 
-### ✨ Aspectos Destacados de las Últimas Versiones
+| Sección | Para qué sirve | Atajos predeterminados |
+| :--- | :--- | :---: |
+| **Autoclicker** | Clics continuos (simple, doble o **mantener presionado**) donde esté el cursor o en **hasta 20 puntos fijos** en rotación. Intervalo desde 10 ms (100 clics por segundo), en ms, s o min; espera inicial, repeticiones, límite de tiempo y **monitor activo**. | <kbd>F6</kbd> Iniciar / Detener |
+| **Autoteclado** | Una tecla o combinación (<kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>Shift</kbd>) en tres modos: **Pulsar** repetidamente, **Mantener** apretada (caminar, cargar) o **Alternar** hasta 10 teclas (A, D, A, D…). | <kbd>F6</kbd> Iniciar / Detener |
+| **Mouse** | Graba lo que haces con el mouse (movimientos, clics, rueda) y lo repite igual, a ×0.5, ×1, ×2 o ×4. | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
+| **Teclado** | Graba teclas, modificadores sostenidos y combinaciones, y los repite. | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
+| **Mouse + Teclado** | Graba ambos juntos para macros completas. | <kbd>F11</kbd> Grabar · <kbd>F12</kbd> Reproducir |
+| **Rutinas** | Secuencias armadas a mano: clic, doble clic, mantener clic, pulsar o mantener tecla, esperar, mover el mouse a un punto o relativo. Se guardan solas con nombre. | <kbd>F6</kbd> Iniciar / Detener |
+| **Anti-AFK** | Un gesto pequeño cada cierto tiempo (mover cámara y volver, saltar, paso adelante y atrás u otra tecla) para que el juego no te saque. | <kbd>F6</kbd> Iniciar / Detener |
+| **Opciones** | Tema, parada de emergencia, modo AFK, perfiles, bandeja, mini panel y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
 
-- **v1.11.0 — Parada de Emergencia y Puntos en Rotación:**
-  - **Parada de emergencia:** <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> detiene todo lo que esté en marcha en cualquier pestaña, aunque no sea la visible. Se cambia en Opciones (⚙).
-  - **Varios puntos fijos:** el Autoclicker puede rotar entre hasta 20 puntos (1 → 2 → 3 → 1…).
-  - **Pruebas de los servicios:** el autoclicker, el autoteclado y el reproductor se prueban ejecutando sesiones completas con controles simulados.
-- **v1.10.1 — Corrección:** las tarjetas ya no se ven aplastadas cuando la ventana es más baja que las opciones (por ejemplo con dos monitores); ahora se desplazan.
-- **v1.10.0 — Grabaciones que no se pierden, Mantener Presionado y Progreso:**
-  - **Grabaciones en todas las pestañas:** *Cargar* y *Guardar* también en Mouse y Teclado, y cada pestaña recuerda sola su última grabación al cerrar el programa. La tarjeta muestra la duración, las acciones y de dónde salió ("grabada hoy a las 20:15").
-  - **Velocidad de reproducción:** ×0.5, ×1, ×2 y ×4.
-  - **Intervalo en ms, s o min** en Autoclicker y Autoteclado: la unidad del campo abre un menú para cambiarla.
-  - **Mantener presionado:** el Autoclicker puede dejar el botón apretado hasta detener.
-  - **Detener después de N minutos** en Autoclicker y Autoteclado.
-  - **Progreso:** barra de progreso y "faltan 8 s" en la barra de estado, también al reproducir.
-  - **Bandeja con estado** (punto verde o rojo y el texto del estado) y **tema "Sistema"**, que sigue el modo claro u oscuro del equipo.
-  - **Publicación automática:** al llegar una versión nueva a `main`, GitHub Actions crea la etiqueta y el Release.
-- **v1.9.0 — Punto Fijo, Bandeja del Sistema y Reproducción más Ligera:**
-  - **Punto fijo:** En Autoclicker, los clics pueden ir a un punto de la pantalla en vez de al cursor. Se elige con *Elegir punto*: se lleva el mouse al lugar y a los 3 segundos se toma. El punto se recuerda entre ejecuciones.
-  - **Bandeja del sistema:** Al minimizar, AutoClicker se esconde junto al reloj y los atajos siguen funcionando. Desde el icono se vuelve a mostrar o se sale. Se puede cambiar en Opciones (⚙).
-  - **Monitor desconectado:** Si el monitor activo se desconecta, la sesión lo avisa ("el Monitor N no está conectado") y se reanuda cuando vuelve.
-  - **Reproducción más ligera:** Las grabaciones se reproducen sin espera activa, como el autoclicker, y ya no ocupan parte de un núcleo del procesador.
-- **v1.8.0 — Autoteclado, Monitor Activo y Optimización para Juegos:**
-  - **Autoteclado:** Nueva pestaña que pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo, espera inicial, repeticiones y atajo propio; nunca deja teclas presionadas al detener.
-  - **Monitor activo:** En Autoclicker y Autoteclado se elige un monitor; mientras el cursor está en otro, la sesión se pausa y se reanuda medio segundo después de volver. El monitor elegido se recuerda aunque un día no esté conectado.
-  - **Autoclicker más suave para juegos:** Intervalo mínimo de 10 ms (20 ms con doble clic), presión mínima de 5 ms y espera sin espera activa, para no ocupar un núcleo del procesador. Los intervalos guardados más cortos que el mínimo se suben al mínimo sin perder los demás parámetros.
-- **v1.7.0 — Persistencia de Macros y Estabilización de Eventos:**
-  - **Serialización en JSON de grabaciones:** Nuevo motor de persistencia mediante `GrabacionRepository`, que permite exportar e importar macros completas a archivos JSON estructurados y legibles sin dependencias externas.
-  - **Umbral de protección contra saturación:** Límite mínimo de cadencia en `10 ms` (100 clics por segundo) y presión mínima de 2 ms para evitar colapso del bucle de mensajes del sistema operativo en videojuegos y motores gráficos de alto rendimiento.
-- **v1.6.1 / v1.6.0 — Interfaz Adaptativa y Ergonomía:**
-  - **Scroll inteligente y diseño responsivo:** Integración de `PanelDesplazable` con barras de desplazamiento sutiles y diseño de ventana adaptable para monitores pequeños y laptops, manteniendo los controles de estado y ejecución siempre a la vista.
-  - **Atajos configurables con modificadores:** Asignación de cualquier combinación de teclado (<kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>Shift</kbd>, <kbd>Win</kbd>) o botones laterales del mouse (<kbd>Botón 4</kbd> / <kbd>Botón 5</kbd>).
-  - **Sistema de temas visuales:** Paletas completas para modo claro y modo oscuro que se adaptan a la estética moderna del sistema operativo.
+Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección y las flechas recorren la barra cuando tiene el foco.
+
+---
+
+## 🎮 Guía para Juegos AFK
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/rutinas.png" alt="Sección Rutinas"></td>
+<td width="50%"><img src="docs/capturas/anti-afk.png" alt="Sección Anti-AFK"></td>
+</tr>
+</table>
+
+**1. Que no te saquen por inactividad.** En **Anti-AFK** elige el gesto (*Mover cámara* es el más discreto; *Saltar* sirve en casi todos) y cada cuánto (2–5 min suele bastar). Pulsa *Iniciar* y cambia al juego durante la cuenta regresiva.
+
+**2. Que se pause cuando vuelves.** En **Opciones → Modo AFK** elige *Pausar al usar el PC*: en cuanto mueves el mouse o tocas una tecla, todo se pausa y sigue solo tras unos segundos sin tocar nada. Los clics y teclas del propio programa no cuentan.
+
+**3. Que solo actúe en el juego (Windows).** En la misma tarjeta, *Solo con el juego al frente → elegir ventana*. Si pasas a otra ventana (el navegador, Discord), se pausa; al volver al juego, sigue. Puedes acortar el título a lo que no cambia (por ejemplo sin el nivel o los FPS).
+
+**4. Algo más que un gesto.** En **Rutinas** arma la secuencia que necesita tu juego: por ejemplo *Mantener clic derecho 1 s → Esperar 8 s* para pescar, o *Clic → Esperar 0,5 s → Pulsar E* para farmear. Hay tres de ejemplo para empezar. Las rutinas y el Anti-AFK pueden ir a la vez.
+
+**5. Ajustes por juego.** En **Opciones → Perfiles**, *Guardar actual…* guarda todo con el nombre del juego; *Cargar* lo trae de vuelta (el programa se reinicia solo). *Exportar…* crea un archivo `.perfil` para pasárselo a un amigo. Las **plantillas** (*Clics rápidos*, *Mantener clic*, *Farmear con tecla*, *AFK seguro*) son un buen punto de partida.
+
+**6. Vigilar sin la ventana.** Al minimizar con algo en marcha aparece el **mini panel flotante** con el estado y *Detener*. Y si algo se descontrola, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> lo para todo.
+
+> ⚠️ Algunos juegos en línea prohíben automatizar en sus términos de uso. Revisa las reglas del juego antes de usarlo.
+
+### ✨ Novedades de la v2.0
+
+- **Anti-AFK** y **Rutinas**, nuevas secciones para juegos AFK.
+- **Pausar al usar el PC** y **solo con el juego al frente** (Windows).
+- **Varias cosas a la vez**, con su punto verde en la barra.
+- **Autoteclado** con modos *Mantener* y *Alternar*.
+- **Perfiles** con plantillas, exportar e importar.
+- **Diseño 2.0** con barra lateral, Opciones como sección y **mini panel flotante**.
+- **Instalador** para Windows, **una sola copia abierta** y **registro de errores**.
+
+El historial completo está en **[CHANGELOG.md](CHANGELOG.md)**.
 
 ---
 
@@ -207,62 +222,48 @@ El diseño del software aplica una separación estricta de responsabilidades ent
 
 ```
 src/autoclicker/
-├── Main.java                                # Punto de entrada, configuración de tema y LookAndFeel
-├── modelo/                                  # Entidades inmutables, records y objetos de valor
-│   ├── Atajo.java                           # Representación inmutable de una tecla, modificadores o botón lateral
-│   ├── BotonMouse.java                      # Enumeración de botones (izquierdo, central, derecho)
-│   ├── ConfiguracionClics.java              # Record inmutable de parámetros de autoclicker y validaciones
-│   ├── ConfiguracionTecleo.java             # Record inmutable de parámetros de autoteclado y validaciones
-│   ├── EventoMacro.java                     # Modelado de eventos de cinemática (clic, movimiento, tecla, scroll)
-│   ├── Grabacion.java                       # Secuencia ordenada de eventos temporizados y cálculo de duraciones
-│   └── TipoGrabacion.java                   # Modo de captura: MOUSE, TECLADO o COMBINADO
-├── persistencia/                            # Capa de almacenamiento desacoplada
-│   ├── GrabacionRepository.java             # Serialización y deserialización de macros a formato JSON
-│   └── PreferenciasRepository.java          # Persistencia de configuraciones y atajos vía java.util.prefs
-├── servicio/                                # Motores de lógica, simulación y escucha
-│   ├── AtajoService.java                    # Gestión de hooks nativos globales y despacho de atajos (JNativeHook)
-│   ├── ClickerService.java                  # Motor de clics de alta precisión con Robot e hilo demonio dedicado
-│   ├── ConversorTeclas.java                 # Mapeo y traducción de códigos JNativeHook a eventos de KeyEvent / Robot
-│   ├── EntradaListener.java                 # Interfaz de escucha para eventos de entrada con timestamp
-│   ├── EstadoListener.java                  # Interfaz reactiva para notificaciones de progreso de automatización
-│   ├── FiltroMonitor.java                   # Lógica de pausa y reanudación con retardo de 500 ms al volver de otro monitor
-│   ├── GrabadoraService.java                # Lógica de captura y balanceo de eventos pendientes de liberación
-│   ├── ReproductorService.java              # Motor de reproducción de eventos cinemáticos con java.awt.Robot
-│   ├── TecleadorService.java                # Motor de pulsaciones continuas de teclado con Robot y liberación garantizada
-│   ├── UbicacionCursor.java                 # Contrato desacoplado para consultar si el cursor está en el monitor objetivo
-│   └── UbicacionCursorAwt.java              # Verificación de pantalla mediante AWT comparando el GraphicsDevice
-└── ui/                                      # Capa de presentación gráfica basada en Swing
-    ├── VentanaPrincipal.java                # Ventana raíz, gestión de pestañas y orquestación de servicios
-    ├── ModoPanel.java                       # Contrato de ciclo de vida para paneles de modo
-    ├── PanelModo.java                       # Clase base con utilidades comunes para vistas de modo
-    ├── PanelAutoclicker.java                # Interfaz de usuario para el modo de clics continuos
-    ├── PanelAutoteclado.java                # Interfaz de usuario para el modo de tecleo automático
-    ├── PanelMacro.java                      # Interfaz unificada para modos de grabación (Mouse, Teclado, Ambos)
-    ├── ModoGrabacion.java                   # Configuración contextual y descriptores para cada tipo de macro
-    ├── AtajoConfigurable.java               # Vinculación bidireccional entre UI, atajo y preferencias
-    ├── Diseno.java                          # Helpers de composición gráfica, márgenes y alineación
-    ├── DialogoOpciones.java                 # Ventana modal de configuración y selección de temas
-    ├── SelectorMonitor.java                 # Selector segmentado de monitor con detalle de resoluciones reales
-    ├── tema/                                # Sistema de diseño visual y paletas cromáticas
-    │   ├── Paleta.java                      # Contrato de colores para fondos, tarjetas, bordes y acentos
-    │   ├── Tema.java                        # Gestor de tema activo, tipografías del sistema y métricas
-    │   └── TemaVisual.java                  # Implementaciones de tema Claro y Oscuro
-    └── componentes/                         # Componentes de interfaz reutilizables y estilizados
-        ├── BotonEngranaje.java              # Botón de acceso a opciones con icono vectorial
-        ├── BotonModerno.java                # Botón de acción con bordes suaves, hover y estados activos
-        ├── CampoNumerico.java               # Control de entrada numérica con botones paso a paso (− / +)
-        ├── ControlSegmentado.java           # Selector de opciones y pestañas de estilo moderno
-        ├── Etiqueta.java                    # Etiqueta de texto vinculada a los cambios de tema
-        ├── IndicadorEstado.java             # Barra visual de estado y pulso de actividad
-        ├── Logo.java                        # Renderizado del imagotipo e icono de la aplicación
-        ├── PanelDesplazable.java            # Contenedor con scrollbar delgada y soporte responsivo
-        ├── PanelFondo.java                  # Panel contenedor con color de fondo del tema
-        ├── PanelTarjeta.java                # Tarjeta contenedora con borde sutil y cabecera
-        └── SelectorAtajo.java               # Control interactivo para captura en vivo de atajos
+├── Main.java                                # Punto de entrada: arma preferencias, servicios y ventana
+├── InstanciaUnica.java                      # Una sola copia abierta (candado + puerto local)
+├── RegistroErrores.java                     # Registro en archivo e informe para soporte
+├── Reinicio.java                            # Cierra y vuelve a abrir el programa (al cargar un perfil)
+├── modelo/                                  # Records inmutables y objetos de valor
+│   ├── Atajo.java · BotonMouse.java · Posicion.java · Velocidad.java
+│   ├── ConfiguracionClics.java              # Parámetros del autoclicker (puntos fijos, mantener, límite)
+│   ├── ConfiguracionTecleo.java             # Parámetros del autoteclado (modos Pulsar, Mantener, Alternar)
+│   ├── EventoMacro.java · Grabacion.java · TipoGrabacion.java
+│   ├── Paso.java                            # Pasos de una rutina (interfaz sellada)
+│   └── Rutina.java                          # Secuencia de pasos con nombre y repeticiones
+├── persistencia/
+│   ├── CarpetaDatos.java                    # Carpeta de datos del usuario según el sistema
+│   ├── PreferenciasRepository.java          # Ajustes vía java.util.prefs (y exportar/reemplazar para perfiles)
+│   ├── GrabacionRepository.java             # Grabaciones en JSON
+│   ├── UltimaGrabacionRepository.java       # La última grabación de cada pestaña
+│   ├── RutinaRepository.java                # Rutinas en archivos .rutina
+│   └── PerfilRepository.java                # Perfiles en archivos .perfil
+├── servicio/                                # Motores en segundo plano (sin Swing)
+│   ├── ClickerService.java · TecleadorService.java · RutinaService.java
+│   ├── GrabadoraService.java · ReproductorService.java
+│   ├── AtajoService.java                    # Ganchos globales (JNativeHook) y atajos
+│   ├── Controles.java · ControlesRobot.java # Acciones de mouse y teclado (Robot o simuladas en pruebas)
+│   ├── Teclas.java · ConversorTeclas.java   # Presionar y soltar combinaciones; códigos nativos → Java
+│   ├── FiltroMonitor.java · CondicionPausa.java
+│   ├── VigilanteUsuario.java · ActividadPropia.java   # Pausar al usar el PC (sin contar lo propio)
+│   ├── VentanaJuego.java · VentanasSistema.java       # Solo con el juego al frente (JNA, Windows)
+│   └── Espera.java · Cronometro.java · UbicacionCursor*.java
+└── ui/
+    ├── VentanaPrincipal.java                # Barra lateral, cabecera y secciones
+    ├── Secciones.java                       # Icono, grupo y descripción de cada sección
+    ├── PanelAutoclicker.java · PanelAutoteclado.java · PanelMacro.java
+    ├── PanelRutinas.java · PanelAntiAfk.java · PanelOpciones.java
+    ├── MiniPanel.java                       # Recuadro flotante al minimizar
+    ├── GestorPerfiles.java · PlantillasPerfiles.java · PlantillasRutinas.java
+    ├── AjustesAfk.java · AtajoConfigurable.java · IconoBandeja.java
+    ├── tema/                                # Paletas claro/oscuro y tipografías
+    └── componentes/                         # BarraLateral, BotonModerno, CampoIntervalo, ControlSegmentado…
 ```
 
 ### Principios de Diseño Implementados:
-- **Desacoplamiento Estricto UI/Servicios:** Los servicios (`ClickerService`, `GrabadoraService`, `ReproductorService`) no contienen ninguna dependencia hacia paquetes de `javax.swing`. La comunicación hacia la interfaz se realiza exclusivamente mediante listeners desacoplados (`EstadoListener`, `EntradaListener`).
+- **Desacoplamiento Estricto UI/Servicios:** Los servicios (`ClickerService`, `TecleadorService`, `RutinaService`, `GrabadoraService`, `ReproductorService`) no contienen ninguna dependencia hacia paquetes de `javax.swing`. La comunicación hacia la interfaz se realiza exclusivamente mediante listeners desacoplados (`EstadoListener`, `EntradaListener`).
 - **Inmutabilidad y Thread-Safety:** Se aprovechan los `record` de Java 21 (`ConfiguracionClics`, `EventoMacro`, `Atajo`) para asegurar estados predecibles que pueden compartirse con total seguridad entre los hilos de trabajo y el EDT de Swing.
 - **Limpieza de Recursos y Teclas Atrapadas:** El método `equilibrar()` en la grabadora y los bloques de finalización en el reproductor garantizan que si una macro o sesión de clics se detiene prematuramente, cualquier tecla o botón presionado sea liberado de inmediato en el sistema.
 
@@ -280,15 +281,17 @@ El proyecto cuenta con una exhaustiva suite de pruebas unitarias y de integraci�
 
 | Paquete | Clases Probadas | Tests Activos | Foco de las Pruebas |
 | :--- | :--- | :---: | :--- |
-| `autoclicker.modelo` | `Atajo`, `ConfiguracionClics`, `ConfiguracionTecleo`, `Grabacion` | 30 | Inmutabilidad, validación de intervalos seguros (>=10ms, >=20ms doble clic), descarte de modificadores en mouse, conteo exacto de pulsaciones. |
-| `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository` | 35 | Serialización JSON con timestamps relativos, tolerancia a formatos incompletos, ordenamiento cronológico, persistencia en memoria y conservación de configuración. |
-| `autoclicker.servicio` | `AtajoService`, `ClickerService`, `ConversorTeclas`, `FiltroMonitor`, `GrabadoraService`, `TecleadorService` | 52 | Balanceo automático de teclas no soltadas, supresión de eco en atajos, cálculo de pausas seguras, filtrado de monitor y traducción de teclas. |
-| **Total Suite** | **Proyecto Completo** | **117 tests** | **Validación integral sin fallos ni regresiones.** |
+| `autoclicker` | `InstanciaUnica`, `RegistroErrores`, `Reinicio` | 6 | Una sola copia abierta, informe para soporte y comando de reinicio. |
+| `autoclicker.modelo` | `Atajo`, `ConfiguracionClics`, `ConfiguracionTecleo`, `Grabacion`, `Rutina`, `Velocidad` | 50 | Inmutabilidad, intervalos seguros (≥10 ms, ≥20 ms con doble clic), modos del autoteclado y descripción de los pasos. |
+| `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository`, `RutinaRepository`, `PerfilRepository` | 70 | JSON de grabaciones, rutinas y perfiles de ida y vuelta, archivos dañados y ajustes que no viajan. |
+| `autoclicker.servicio` | `AtajoService`, `ClickerService`, `TecleadorService`, `RutinaService`, `FiltroMonitor`, pausas AFK | 108 | Sesiones completas con controles simulados, teclas nunca atrapadas, pausas al usar el PC y con el juego al frente. |
+| `autoclicker.ui` | `BarraLateral`, `LayoutPila`, `CampoIntervalo`, `PanelAntiAfk`, plantillas… | 41 | Navegación con teclado, disposición, plantillas válidas y textos. |
+| **Total Suite** | **Proyecto Completo** | **275 tests** | **Validación integral sin fallos ni regresiones.** |
 
 ### Aislamiento Absoluto de Pruebas:
 - **Ejecución Headless (`-Djava.awt.headless=true`):** Las pruebas no instancian ventanas visibles en la pantalla ni toman el control del cursor físico del desarrollador, lo que permite ejecutarlas de forma segura y desatendida en cualquier entorno de Integración Continua (GitHub Actions).
 - **Inyección de Dependencias para Pruebas:**
-  - `ClickerService` permite la inyección de instancias simuladas de `java.awt.Robot`.
+  - `ClickerService`, `TecleadorService` y `RutinaService` aceptan `Controles` simulados que anotan cada acción.
   - `ClickerService` y `TecleadorService` aceptan una `UbicacionCursor` simulada.
   - `AtajoService` admite proveedores de reloj personalizados (`LongSupplier reloj`) para emular el paso del tiempo en nanosegundos sin retardos artificiales.
   - `PreferenciasRepository` se apoya en `PreferenciasEnMemoria` para aislar los tests de lectura/escritura en el Registro del sistema anfitrión.
@@ -303,6 +306,7 @@ Este proyecto se publica y distribuye de forma abierta bajo los términos de la 
 
 ### Componentes de Terceros y Cumplimiento LGPL:
 - **[JNativeHook 2.2.2](https://github.com/kwhat/jnativehook):** Proporciona la infraestructura de ganchos globales de teclado y mouse. Se distribuye bajo los términos de la **GNU Lesser General Public License v3.0 (LGPL-3.0)**.
+- **[JNA 5.18.1](https://github.com/java-native-access/jna):** Permite saber qué ventana está al frente en Windows. Tiene doble licencia (Apache 2.0 o LGPL-2.1); AutoClicker la usa bajo la **Apache License 2.0**.
 - **Modularidad y Derecho de Reemplazo:** En estricto cumplimiento con la licencia LGPL, la librería se distribuye como un artefacto binario independiente y desacoplado (`jnativehook-2.2.2.jar`) sin alteración alguna de su código fuente original. El usuario tiene total libertad de sustituir esta biblioteca por cualquier otra versión compatible.
 - Para consultar el texto íntegro de las licencias de terceros y la guía detallada paso a paso para reemplazar la librería, revisa el documento **[`licencias/TERCEROS.md`](licencias/TERCEROS.md)**.
 
