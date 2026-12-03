@@ -86,4 +86,38 @@ class GrabacionTest {
     void rechazaDuracionesNegativas() {
         assertThrows(IllegalArgumentException.class, () -> new Grabacion(List.of(), -1));
     }
+
+    private static Grabacion mixta() {
+        return new Grabacion(List.of(
+                new MovimientoMouse(0, 10, 10),
+                new PresionTecla(5, A),
+                new PresionBoton(10, 1, 10, 10),
+                new SueltaTecla(12, A),
+                new SueltaBoton(20, 1, 10, 10)), 500);
+    }
+
+    @Test
+    void soloDeMouseQuitaLasTeclasYConservaLaDuracion() {
+        Grabacion soloMouse = mixta().soloDe(TipoGrabacion.MOUSE);
+
+        assertEquals(3, soloMouse.cantidadAcciones());
+        assertEquals(0, soloMouse.cantidadTeclas());
+        assertEquals(1, soloMouse.cantidadClics());
+        assertEquals(500, soloMouse.duracionMs());
+    }
+
+    @Test
+    void soloDeTecladoQuitaElMouse() {
+        Grabacion soloTeclado = mixta().soloDe(TipoGrabacion.TECLADO);
+
+        assertEquals(2, soloTeclado.cantidadAcciones());
+        assertEquals(1, soloTeclado.cantidadTeclas());
+        assertEquals(0, soloTeclado.cantidadClics());
+    }
+
+    @Test
+    void siNoHayNadaQueQuitarDevuelveLaMisma() {
+        Grabacion completa = mixta();
+        assertTrue(completa == completa.soloDe(TipoGrabacion.COMPLETA));
+    }
 }

@@ -1,6 +1,7 @@
 package autoclicker.ui;
 
 import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.persistencia.UltimaGrabacionRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
 import autoclicker.servicio.TecleadorService;
@@ -56,8 +57,9 @@ public final class VentanaPrincipal extends JFrame {
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
         pestanasDeModos.add(new PanelAutoteclado(tecleador, atajos, preferencias));
+        UltimaGrabacionRepository memoria = UltimaGrabacionRepository.predeterminado();
         for (ModoGrabacion grabacion : grabaciones) {
-            pestanasDeModos.add(new PanelMacro(grabacion, atajos, preferencias));
+            pestanasDeModos.add(new PanelMacro(grabacion, atajos, preferencias, memoria));
         }
         this.modos = List.copyOf(pestanasDeModos);
 
