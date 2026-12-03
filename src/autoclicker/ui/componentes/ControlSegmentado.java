@@ -199,7 +199,7 @@ public final class ControlSegmentado<T> extends JComponent {
                 g2.setColor(isEnabled() ? Tema.paleta().acento() : Tema.paleta().textoDeshabilitado());
                 g2.fill(new RoundRectangle2D.Float(x, RELLENO, ancho, h - 2 * RELLENO,
                         Tema.RADIO_CAMPO - 3, Tema.RADIO_CAMPO - 3));
-                g2.setColor(Color.WHITE);
+                g2.setColor(isEnabled() ? Tema.paleta().textoSobreAcento() : Tema.paleta().tarjeta());
             } else {
                 g2.setColor(i == sobre && isEnabled() ? Tema.paleta().texto() : Tema.paleta().textoSuave());
             }

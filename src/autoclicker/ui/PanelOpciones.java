@@ -9,6 +9,8 @@ import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.ControlSegmentado;
 import autoclicker.ui.componentes.PanelDesplazable;
 import autoclicker.ui.componentes.PanelTarjeta;
+import autoclicker.ui.componentes.SelectorAcento;
+import autoclicker.ui.tema.Acento;
 import autoclicker.ui.tema.Tema;
 import autoclicker.ui.tema.PreferenciaTema;
 
@@ -47,6 +49,21 @@ final class PanelOpciones extends JPanel {
 
         PanelTarjeta tarjetaTema = Diseno.tarjeta("Tema", selectorTema,
                 "Sistema sigue el modo claro u oscuro del equipo");
+
+        SelectorAcento selectorAcento = new SelectorAcento(Tema.acento());
+        autoclicker.ui.componentes.Nota notaAcento = new autoclicker.ui.componentes.Nota(textoAcento(Tema.acento()));
+        selectorAcento.setAlCambiar(a -> {
+            Tema.aplicarAcento(a);
+            preferencias.guardarTexto(CLAVE_ACENTO, a.name());
+            notaAcento.setText(textoAcento(a));
+            SwingUtilities.getWindowAncestor(this).repaint();
+        });
+        JPanel contenidoAcento = new JPanel(new BorderLayout(0, 8));
+        contenidoAcento.setOpaque(false);
+        contenidoAcento.add(selectorAcento, BorderLayout.NORTH);
+        PanelTarjeta tarjetaAcento = new PanelTarjeta("Color de acento");
+        tarjetaAcento.getContenido().add(contenidoAcento, BorderLayout.NORTH);
+        tarjetaAcento.getContenido().add(notaAcento, BorderLayout.CENTER);
 
         PanelTarjeta tarjetaParada = Diseno.tarjeta("Parada de emergencia", selectorParada,
                 "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
@@ -105,6 +122,7 @@ final class PanelOpciones extends JPanel {
 
         int fila = 0;
         agregar(raiz, tarjetaTema, fila++, 0);
+        agregar(raiz, tarjetaAcento, fila++, 12);
         agregar(raiz, tarjetaParada, fila++, 12);
         agregar(raiz, tarjetaAfk, fila++, 12);
         agregar(raiz, tarjetaVariacion, fila++, 12);
@@ -117,6 +135,12 @@ final class PanelOpciones extends JPanel {
         agregar(raiz, tarjetaSoporte, fila, 12);
 
         add(new PanelDesplazable(raiz), BorderLayout.CENTER);
+    }
+
+    static final String CLAVE_ACENTO = "acento";
+
+    private static String textoAcento(Acento a) {
+        return a + " · Botones, selección y logo. Cada color tiene su tono para el tema claro y el oscuro.";
     }
 
     private static void agregar(JPanel panel, JComponent componente, int fila, int espacioArriba) {
