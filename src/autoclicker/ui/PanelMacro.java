@@ -3,6 +3,7 @@ package autoclicker.ui;
 import autoclicker.modelo.Grabacion;
 import autoclicker.persistencia.GrabacionRepository;
 import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.persistencia.UltimaGrabacionRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.EstadoListener;
 import autoclicker.servicio.GrabadoraService;
@@ -14,13 +15,17 @@ import autoclicker.ui.componentes.IndicadorEstado;
 import autoclicker.ui.tema.Tema;
 
 import javax.swing.JFileChooser;
+import javax.swing.JPanel;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.BorderLayout;
 import java.awt.Font;
 import java.io.File;
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -28,16 +33,19 @@ import java.util.Locale;
  * Pestaña de grabación: graba lo que hace el usuario y lo reproduce
  * las veces indicadas. Es la misma clase para "Mouse", "Teclado" y
  * "Mouse + Teclado"; lo que cambia entre ellas viene en el {@link ModoGrabacion}.
- * Las repeticiones se guardan al reproducir y al cerrar la ventana; la
- * grabación en sí no se guarda y se pierde al cerrar el programa, salvo
- * que se guarde explícitamente en un archivo en los modos que lo soportan.
+ * Las repeticiones se guardan al reproducir y al cerrar la ventana. La
+ * última grabación de cada pestaña se recuerda sola entre ejecuciones
+ * ({@link UltimaGrabacionRepository}), y además se puede guardar y cargar
+ * en archivos JSON.
  */
 // Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
 @SuppressWarnings("serial")
 final class PanelMacro extends PanelModo implements EstadoListener {
 
     private static final int REFRESCO_GRABACION_MS = 200;
+    private static final String SIN_GRABACION = "Todavía no hay nada grabado";
 
+    private final String clave;
     private final String titulo;
     private final GrabadoraService grabadora;
     private final ReproductorService reproductor;
@@ -46,14 +54,18 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     private final String claveRepeticiones;
     private final AtajoConfigurable atajoGrabar;
     private final AtajoConfigurable atajoReproducir;
-    private final boolean permiteArchivos;
-    private final BotonModerno cargarBtn;
-    private final BotonModerno guardarBtn;
+    private final UltimaGrabacionRepository memoria;
+    private final BotonModerno cargarBtn = new BotonModerno("Cargar", BotonModerno.Variante.SECUNDARIO);
+    private final BotonModerno guardarBtn = new BotonModerno("Guardar", BotonModerno.Variante.SECUNDARIO);
 
     private Grabacion grabacion = Grabacion.VACIA;
+    /** De qué archivo se cargó la grabación actual (null si se grabó) y cuándo. */
+    private String archivoDeOrigen;
+    private Instant fechaGrabacion;
 
-    private final Etiqueta resumen = new Etiqueta("Todavía no hay nada grabado",
+    private final Etiqueta resumen = new Etiqueta(SIN_GRABACION,
             Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 15f));
+    private final Etiqueta detalle = new Etiqueta(" ", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f));
     // El valor con el que nace el campo es el predeterminado de la primera vez
     private final CampoNumerico repeticionesCampo = new CampoNumerico(1, 0, 1_000_000, 1, "veces");
     private final IndicadorEstado estado = new IndicadorEstado();
@@ -61,24 +73,18 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     private final BotonModerno reproducirBtn = new BotonModerno("Reproducir", BotonModerno.Variante.PRIMARIO);
     private final Timer relojGrabacion = new Timer(REFRESCO_GRABACION_MS, e -> mostrarProgresoGrabacion());
 
-    PanelMacro(ModoGrabacion modo, AtajoService atajos, PreferenciasRepository preferencias) {
+    PanelMacro(ModoGrabacion modo, AtajoService atajos, PreferenciasRepository preferencias,
+               UltimaGrabacionRepository memoria) {
+        this.clave = modo.clave();
+        this.memoria = memoria;
         this.titulo = modo.titulo();
         this.grabadora = modo.grabadora();
         this.reproductor = modo.reproductor();
         this.atajos = atajos;
         this.preferencias = preferencias;
         this.claveRepeticiones = modo.claveRepeticiones();
-        this.permiteArchivos = modo.permiteArchivos();
-
-        if (permiteArchivos) {
-            this.cargarBtn = new BotonModerno("Cargar", BotonModerno.Variante.SECUNDARIO);
-            this.guardarBtn = new BotonModerno("Guardar", BotonModerno.Variante.SECUNDARIO);
-            this.cargarBtn.addActionListener(e -> cargarDesdeArchivo());
-            this.guardarBtn.addActionListener(e -> guardarEnArchivo());
-        } else {
-            this.cargarBtn = null;
-            this.guardarBtn = null;
-        }
+        cargarBtn.addActionListener(e -> cargarDesdeArchivo());
+        guardarBtn.addActionListener(e -> guardarEnArchivo());
 
         atajoGrabar = new AtajoConfigurable(modo.prefijoAtajos() + ".grabar", modo.atajoGrabar(),
                 () -> alternarGrabacion(false), atajos, preferencias);
@@ -94,12 +100,15 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         atajos.agregarOyente(grabadora);
         reproductor.setListener(this);
 
+        JPanel textosGrabacion = new JPanel(new BorderLayout(0, 4));
+        textosGrabacion.setOpaque(false);
+        textosGrabacion.add(resumen, BorderLayout.NORTH);
+        textosGrabacion.add(detalle, BorderLayout.CENTER);
+
         Diseno.Pila opciones = pilaDeOpciones();
-        opciones.agregar(Diseno.tarjeta("Grabación", resumen, modo.descripcion()), 0);
-        if (permiteArchivos) {
-            opciones.agregar(Diseno.tarjeta("Archivo", Diseno.dosColumnas(cargarBtn, guardarBtn),
-                    "Guarda la grabación actual o carga una desde disco"), 12);
-        }
+        opciones.agregar(Diseno.tarjeta("Grabación", textosGrabacion, modo.descripcion()), 0);
+        opciones.agregar(Diseno.tarjeta("Archivo", Diseno.dosColumnas(cargarBtn, guardarBtn),
+                "Guarda la grabación actual o carga una desde disco"), 12);
         opciones.agregar(Diseno.tarjeta("Repeticiones", repeticionesCampo, "0 = repetir hasta detener"), 12);
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Grabar / detener", atajoGrabar.selector(), null),
@@ -114,6 +123,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         estado.setEstado(atajos.estaDisponible()
                 ? "Graba con " + atajoGrabar.nombre() + " y reproduce con " + atajoReproducir.nombre()
                 : "Listo para grabar", IndicadorEstado.Tono.INACTIVO);
+        recuperarUltimaGrabacion();
         actualizarControles();
     }
 
@@ -147,12 +157,12 @@ final class PanelMacro extends PanelModo implements EstadoListener {
 
         if (grabadora.estaGrabando()) {
             relojGrabacion.stop();
-            grabacion = grabadora.detener(desdeLaVentana);
-            if (grabacion.estaVacia()) {
-                resumen.setText("Todavía no hay nada grabado");
+            Grabacion nueva = grabadora.detener(desdeLaVentana);
+            if (nueva.estaVacia()) {
+                // Se conserva la grabación anterior: grabar "nada" no debe borrarla
                 estado.setEstado("No se grabó ninguna acción", IndicadorEstado.Tono.INACTIVO);
             } else {
-                resumen.setText(describir(grabacion));
+                usarGrabacion(nueva, null, Instant.now());
                 estado.setEstado("Grabación lista", IndicadorEstado.Tono.INACTIVO);
             }
         } else {
@@ -230,101 +240,136 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         repeticionesCampo.setEnabled(libre);
         atajoGrabar.setEnabled(libre);
         atajoReproducir.setEnabled(libre);
-        if (permiteArchivos) {
-            cargarBtn.setEnabled(libre);
-            guardarBtn.setEnabled(libre && !grabacion.estaVacia());
-        }
+        cargarBtn.setEnabled(libre);
+        guardarBtn.setEnabled(libre && !grabacion.estaVacia());
         avisarCambioDeOcupado();
+    }
+
+    // ---- Grabación actual, memoria y archivos ----
+
+    /** Pone una grabación como la actual, la muestra y la recuerda para la próxima vez. */
+    private void usarGrabacion(Grabacion nueva, String archivo, Instant fecha) {
+        mostrarGrabacion(nueva, archivo, fecha);
+        try {
+            memoria.guardar(clave, nueva, archivo, fecha);
+        } catch (IOException | RuntimeException ignorada) {
+            // Recordarla es una comodidad: si no se puede, la grabación sigue en uso igual
+        }
+    }
+
+    private void mostrarGrabacion(Grabacion nueva, String archivo, Instant fecha) {
+        grabacion = nueva;
+        archivoDeOrigen = archivo;
+        fechaGrabacion = fecha;
+        if (grabacion.estaVacia()) {
+            resumen.setText(SIN_GRABACION);
+            detalle.setText(" ");
+        } else {
+            resumen.setText(TextosGrabacion.resumen(grabacion, grabadora.tipo()));
+            detalle.setText(TextosGrabacion.detalle(grabacion, archivoDeOrigen, fechaGrabacion, ZonedDateTime.now()));
+        }
+    }
+
+    /** Al abrir el programa, vuelve a poner la última grabación de esta pestaña. */
+    private void recuperarUltimaGrabacion() {
+        memoria.cargar(clave).ifPresent(r -> {
+            Grabacion propia = r.grabacion().soloDe(grabadora.tipo());
+            if (!propia.estaVacia()) {
+                mostrarGrabacion(propia, r.archivo(), r.fecha());
+                estado.setEstado("Se recuperó la última grabación", IndicadorEstado.Tono.INACTIVO);
+            }
+        });
+    }
+
+    private JFileChooser selectorDeArchivos(String titulo) {
+        JFileChooser chooser = new JFileChooser();
+        preferencias.cargarUltimaCarpeta()
+                .map(File::new)
+                .filter(File::isDirectory)
+                .ifPresent(chooser::setCurrentDirectory);
+        chooser.setDialogTitle(titulo);
+        chooser.setFileFilter(new FileNameExtensionFilter("Archivo de macro JSON (*.json)", "json"));
+        chooser.setAcceptAllFileFilterUsed(true);
+        return chooser;
+    }
+
+    private void recordarCarpeta(File archivo) {
+        File carpeta = archivo.getAbsoluteFile().getParentFile();
+        if (carpeta != null) preferencias.guardarUltimaCarpeta(carpeta.getPath());
     }
 
     private void cargarDesdeArchivo() {
         if (grabadora.estaGrabando() || reproductor.estaCorriendo()) return;
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Cargar grabación");
-        FileNameExtensionFilter filtro = new FileNameExtensionFilter("Archivo de macro JSON (*.json)", "json");
-        chooser.setFileFilter(filtro);
-        chooser.setAcceptAllFileFilterUsed(true);
+        JFileChooser chooser = selectorDeArchivos("Cargar grabación");
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
-        int seleccion = chooser.showOpenDialog(this);
-        if (seleccion == JFileChooser.APPROVE_OPTION) {
-            File archivo = chooser.getSelectedFile();
-            try {
-                Grabacion cargada = GrabacionRepository.cargar(archivo);
-                if (cargada.estaVacia()) {
-                    JOptionPane.showMessageDialog(this,
-                            "El archivo no contiene ninguna acción grabada.",
-                            "Grabación vacía", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-                this.grabacion = cargada;
-                resumen.setText(describir(grabacion));
-                estado.setEstado("Grabación cargada (" + archivo.getName() + ")", IndicadorEstado.Tono.INACTIVO);
-                actualizarControles();
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this,
-                        "No se pudo cargar la grabación:\n" + ex.getMessage(),
-                        "Error al cargar", JOptionPane.ERROR_MESSAGE);
-            }
+        File archivo = chooser.getSelectedFile();
+        recordarCarpeta(archivo);
+        Grabacion cargada;
+        try {
+            cargada = GrabacionRepository.cargar(archivo);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "No se pudo cargar la grabación:\n" + ex.getMessage(),
+                    "Error al cargar", JOptionPane.ERROR_MESSAGE);
+            return;
         }
+        if (cargada.estaVacia()) {
+            JOptionPane.showMessageDialog(this,
+                    "El archivo no contiene ninguna acción grabada.",
+                    "Grabación vacía", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        // En "Mouse" o "Teclado" solo se usa la parte que corresponde a la pestaña
+        Grabacion propia = cargada.soloDe(grabadora.tipo());
+        if (propia.estaVacia()) {
+            JOptionPane.showMessageDialog(this,
+                    "El archivo no tiene acciones de " + titulo.toLowerCase(Locale.ROOT)
+                            + ".\nPrueba a cargarlo en otra pestaña.",
+                    "Nada que cargar aquí", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        usarGrabacion(propia, archivo.getName(), Instant.now());
+        int omitidas = cargada.cantidadAcciones() - propia.cantidadAcciones();
+        estado.setEstado(omitidas == 0
+                ? "Grabación cargada (" + archivo.getName() + ")"
+                : "Cargada solo la parte de " + titulo.toLowerCase(Locale.ROOT)
+                        + " (se omitieron " + TextosGrabacion.plural(omitidas, "acción", "acciones") + ")",
+                IndicadorEstado.Tono.INACTIVO);
+        actualizarControles();
     }
 
     private void guardarEnArchivo() {
         if (grabacion.estaVacia() || grabadora.estaGrabando() || reproductor.estaCorriendo()) return;
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Guardar grabación");
-        chooser.setSelectedFile(new File("grabacion.json"));
-        FileNameExtensionFilter filtro = new FileNameExtensionFilter("Archivo de macro JSON (*.json)", "json");
-        chooser.setFileFilter(filtro);
-        chooser.setAcceptAllFileFilterUsed(true);
+        JFileChooser chooser = selectorDeArchivos("Guardar grabación");
+        chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), "grabacion-" + clave + ".json"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
-        int seleccion = chooser.showSaveDialog(this);
-        if (seleccion == JFileChooser.APPROVE_OPTION) {
-            File archivo = chooser.getSelectedFile();
-            if (!archivo.getName().toLowerCase(Locale.ROOT).endsWith(".json")) {
-                if (archivo.getParentFile() != null) {
-                    archivo = new File(archivo.getParentFile(), archivo.getName() + ".json");
-                } else {
-                    archivo = new File(archivo.getName() + ".json");
-                }
-            }
-            if (archivo.exists()) {
-                int respuesta = JOptionPane.showConfirmDialog(
-                        this,
-                        "El archivo '" + archivo.getName() + "' ya existe.\n¿Deseas reemplazarlo?",
-                        "Confirmar sobrescritura",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
-                if (respuesta != JOptionPane.YES_OPTION) {
-                    return;
-                }
-            }
-            try {
-                GrabacionRepository.guardar(archivo, grabacion);
-                estado.setEstado("Grabación guardada (" + archivo.getName() + ")", IndicadorEstado.Tono.INACTIVO);
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this,
-                        "No se pudo guardar la grabación:\n" + ex.getMessage(),
-                        "Error al guardar", JOptionPane.ERROR_MESSAGE);
-            }
+        File archivo = chooser.getSelectedFile();
+        if (!archivo.getName().toLowerCase(Locale.ROOT).endsWith(".json")) {
+            archivo = new File(archivo.getAbsoluteFile().getParentFile(), archivo.getName() + ".json");
         }
-    }
-
-    private String describir(Grabacion g) {
-        StringBuilder sb = new StringBuilder(segundos(g.duracionMs()));
-        if (grabadora.tipo().incluyeMouse()) {
-            sb.append("  ·  ").append(plural(g.cantidadClics(), "clic", "clics"));
+        if (archivo.exists()) {
+            int respuesta = JOptionPane.showConfirmDialog(
+                    this,
+                    "El archivo '" + archivo.getName() + "' ya existe.\n¿Deseas reemplazarlo?",
+                    "Confirmar sobrescritura",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (respuesta != JOptionPane.YES_OPTION) return;
         }
-        if (grabadora.tipo().incluyeTeclado()) {
-            sb.append("  ·  ").append(plural(g.cantidadTeclas(), "tecla", "teclas"));
+        recordarCarpeta(archivo);
+        try {
+            GrabacionRepository.guardar(archivo, grabacion);
+            estado.setEstado("Grabación guardada (" + archivo.getName() + ")", IndicadorEstado.Tono.INACTIVO);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "No se pudo guardar la grabación:\n" + ex.getMessage(),
+                    "Error al guardar", JOptionPane.ERROR_MESSAGE);
         }
-        return sb.toString();
     }
 
     private static String segundos(long ms) {
-        return String.format(Locale.forLanguageTag("es"), "%.1f s", ms / 1000.0);
-    }
-
-    private static String plural(long n, String singular, String plural) {
-        return n + " " + (n == 1 ? singular : plural);
+        return TextosGrabacion.duracion(ms);
     }
 }

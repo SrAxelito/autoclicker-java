@@ -21,6 +21,7 @@ public class PreferenciasRepository {
 
     private static final String TEMA = "tema";
     private static final String MINIMIZAR_A_BANDEJA = "minimizarABandeja";
+    private static final String ULTIMA_CARPETA = "archivos.ultimaCarpeta";
 
     private static final String CLICS_INTERVALO = "clics.intervaloMs";
     private static final String CLICS_MAXIMO    = "clics.maxClics";
@@ -190,6 +191,17 @@ public class PreferenciasRepository {
      * @param clave           con la que se guardaron, por ejemplo "repeticiones.mouse"
      * @param predeterminadas valor que se devuelve si no hay nada guardado o no es válido
      */
+    /** Carpeta donde se guardó o se cargó la última grabación, para abrir ahí el diálogo. */
+    public Optional<String> cargarUltimaCarpeta() {
+        return Optional.ofNullable(prefs.get(ULTIMA_CARPETA, null));
+    }
+
+    public void guardarUltimaCarpeta(String carpeta) {
+        if (carpeta == null || carpeta.isBlank()) return;
+        prefs.put(ULTIMA_CARPETA, carpeta);
+        guardar();
+    }
+
     public int cargarRepeticiones(String clave, int predeterminadas) {
         int guardadas = prefs.getInt(clave, predeterminadas);
         return (guardadas >= 0) ? guardadas : predeterminadas;

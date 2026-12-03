@@ -14,6 +14,8 @@ import java.util.List;
  * claves con las que guarda sus preferencias, sus atajos de fábrica y los
  * servicios con los que graba y reproduce.
  *
+ * @param clave             nombre corto y fijo de la pestaña, por ejemplo "mouse"; con él se
+ *                          recuerda su última grabación
  * @param titulo            texto de la pestaña
  * @param descripcion       frase que explica qué graba
  * @param prefijoAtajos     prefijo con el que se guardan sus atajos, por ejemplo "atajo.mouse"
@@ -22,9 +24,9 @@ import java.util.List;
  * @param atajoReproducir   atajo de fábrica para reproducir y detener
  * @param grabadora         servicio que graba lo que corresponde a este modo
  * @param reproductor       servicio que reproduce sus grabaciones
- * @param permiteArchivos   si esta pestaña permite guardar y cargar grabaciones en archivo
  */
 public record ModoGrabacion(
+        String clave,
         String titulo,
         String descripcion,
         String prefijoAtajos,
@@ -32,40 +34,27 @@ public record ModoGrabacion(
         Atajo atajoGrabar,
         Atajo atajoReproducir,
         GrabadoraService grabadora,
-        ReproductorService reproductor,
-        boolean permiteArchivos) {
-
-    public ModoGrabacion(
-            String titulo,
-            String descripcion,
-            String prefijoAtajos,
-            String claveRepeticiones,
-            Atajo atajoGrabar,
-            Atajo atajoReproducir,
-            GrabadoraService grabadora,
-            ReproductorService reproductor) {
-        this(titulo, descripcion, prefijoAtajos, claveRepeticiones, atajoGrabar, atajoReproducir, grabadora, reproductor, false);
-    }
+        ReproductorService reproductor) {
 
     public static ModoGrabacion mouse() throws AWTException {
-        return new ModoGrabacion("Mouse",
+        return new ModoGrabacion("mouse", "Mouse",
                 "Graba movimientos, clics y rueda del mouse",
                 "atajo.mouse", "repeticiones.mouse", AtajoService.F7, AtajoService.F8,
-                new GrabadoraService(TipoGrabacion.MOUSE), new ReproductorService(), false);
+                new GrabadoraService(TipoGrabacion.MOUSE), new ReproductorService());
     }
 
     public static ModoGrabacion teclado() throws AWTException {
-        return new ModoGrabacion("Teclado",
+        return new ModoGrabacion("teclado", "Teclado",
                 "Graba las teclas que presionas y sueltas",
                 "atajo.teclado", "repeticiones.teclado", AtajoService.F9, AtajoService.F10,
-                new GrabadoraService(TipoGrabacion.TECLADO), new ReproductorService(), false);
+                new GrabadoraService(TipoGrabacion.TECLADO), new ReproductorService());
     }
 
     public static ModoGrabacion completo() throws AWTException {
-        return new ModoGrabacion("Mouse + Teclado",
+        return new ModoGrabacion("completo", "Mouse + Teclado",
                 "Graba el mouse y el teclado al mismo tiempo",
                 "atajo.completo", "repeticiones.completo", AtajoService.F11, AtajoService.F12,
-                new GrabadoraService(TipoGrabacion.COMPLETA), new ReproductorService(), true);
+                new GrabadoraService(TipoGrabacion.COMPLETA), new ReproductorService());
     }
 
     /**
