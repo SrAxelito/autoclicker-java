@@ -4,6 +4,7 @@ import autoclicker.modelo.Atajo;
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
+import autoclicker.modelo.Horario;
 import autoclicker.modelo.Posicion;
 import autoclicker.modelo.Velocidad;
 
@@ -111,6 +112,32 @@ public class PreferenciasRepository {
 
     public void guardarVariacion(int porcentaje) {
         prefs.putInt("variacion", porcentaje);
+        guardar();
+    }
+
+    /** Una hora programada (iniciar o detener), guardada con su prefijo. */
+    public Horario cargarHorario(String prefijo) {
+        try {
+            return new Horario(prefs.getBoolean(prefijo + ".activo", false),
+                    prefs.getInt(prefijo + ".hora", 0), prefs.getInt(prefijo + ".minuto", 0));
+        } catch (IllegalArgumentException e) {
+            return Horario.NINGUNO;
+        }
+    }
+
+    public void guardarHorario(String prefijo, Horario horario) {
+        prefs.putBoolean(prefijo + ".activo", horario.activo());
+        prefs.putInt(prefijo + ".hora", horario.hora());
+        prefs.putInt(prefijo + ".minuto", horario.minuto());
+        guardar();
+    }
+
+    public boolean cargarBooleano(String clave, boolean predeterminado) {
+        return prefs.getBoolean(clave, predeterminado);
+    }
+
+    public void guardarBooleano(String clave, boolean valor) {
+        prefs.putBoolean(clave, valor);
         guardar();
     }
 

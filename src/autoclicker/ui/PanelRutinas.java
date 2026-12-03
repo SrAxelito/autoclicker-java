@@ -190,6 +190,16 @@ final class PanelRutinas extends PanelModo implements EstadoListener {
     @Override public void detenerTodo() { servicio.detener(); }
 
     @Override
+    public boolean sePuedeProgramar() {
+        return true;
+    }
+
+    @Override
+    public void iniciarProgramado() {
+        if (!estaOcupado()) iniciar();
+    }
+
+    @Override
     public void guardarParametros() {
         preferencias.guardarTexto(CLAVE_ULTIMA, rutina.nombre());
     }

@@ -36,4 +36,13 @@ interface ModoPanel {
 
     /** Guarda los parámetros que el usuario eligió para encontrarlos igual la próxima vez. */
     void guardarParametros();
+
+    /** Si se puede iniciar sola a una hora (Opciones > Programar). */
+    default boolean sePuedeProgramar() {
+        return false;
+    }
+
+    /** Inicia con lo que tenga puesto, si no está ya en marcha (lo usa el horario). */
+    default void iniciarProgramado() {
+    }
 }

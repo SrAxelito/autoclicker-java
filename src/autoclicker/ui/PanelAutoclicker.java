@@ -114,6 +114,16 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
     }
 
     @Override
+    public boolean sePuedeProgramar() {
+        return true;
+    }
+
+    @Override
+    public void iniciarProgramado() {
+        if (!estaOcupado()) iniciar();
+    }
+
+    @Override
     public void guardarParametros() {
         preferencias.guardarConfiguracionClics(leerConfiguracionParaGuardar());
         preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());

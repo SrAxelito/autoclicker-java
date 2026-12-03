@@ -137,6 +137,16 @@ final class PanelAntiAfk extends PanelModo implements EstadoListener {
     @Override public void detenerTodo() { servicio.detener(); }
 
     @Override
+    public boolean sePuedeProgramar() {
+        return true;
+    }
+
+    @Override
+    public void iniciarProgramado() {
+        if (!estaOcupado()) iniciar();
+    }
+
+    @Override
     public void guardarParametros() {
         preferencias.guardarTexto(CLAVE_ACCION, accion.getSeleccion().name());
         preferencias.guardarNumero(CLAVE_INTERVALO, intervalo.getMilisegundos());
