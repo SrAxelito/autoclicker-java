@@ -324,7 +324,7 @@ public class ClickerService {
         }
     }
 
-    private static int mascaraDe(BotonMouse boton) {
+    static int mascaraDe(BotonMouse boton) {
         return switch (boton) {
             case IZQUIERDO -> InputEvent.BUTTON1_DOWN_MASK;
             case DERECHO   -> InputEvent.BUTTON3_DOWN_MASK;

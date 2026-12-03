@@ -1,9 +1,11 @@
 package autoclicker.ui;
 
 import autoclicker.persistencia.PreferenciasRepository;
+import autoclicker.persistencia.RutinaRepository;
 import autoclicker.persistencia.UltimaGrabacionRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
+import autoclicker.servicio.RutinaService;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.ui.componentes.BotonEngranaje;
 import autoclicker.ui.componentes.ControlSegmentado;
@@ -54,9 +56,12 @@ public final class VentanaPrincipal extends JFrame {
     /**
      * @param grabaciones una pestaña de grabación por cada elemento, en ese orden,
      *                    después de la pestaña del autoteclado
+     * @param rutinas  el que corre las rutinas hechas a mano
+     * @param antiAfk  el que corre el gesto anti-AFK (aparte, para que ambos puedan ir a la vez)
      */
     public VentanaPrincipal(AtajoService atajos, PreferenciasRepository preferencias,
-                            ClickerService clicker, TecleadorService tecleador, List<ModoGrabacion> grabaciones) {
+                            ClickerService clicker, TecleadorService tecleador, List<ModoGrabacion> grabaciones,
+                            RutinaService rutinas, RutinaService antiAfk) {
         super("AutoClicker");
         this.atajos = atajos;
         this.preferencias = preferencias;
@@ -68,6 +73,8 @@ public final class VentanaPrincipal extends JFrame {
         this.afk = new AjustesAfk(atajos, preferencias);
         clicker.setCondiciones(afk.condiciones());
         tecleador.setCondiciones(afk.condiciones());
+        rutinas.setCondiciones(afk.condiciones());
+        antiAfk.setCondiciones(afk.condiciones());
 
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
@@ -76,6 +83,8 @@ public final class VentanaPrincipal extends JFrame {
         for (ModoGrabacion grabacion : grabaciones) {
             pestanasDeModos.add(new PanelMacro(grabacion, atajos, preferencias, memoria));
         }
+        pestanasDeModos.add(new PanelRutinas(rutinas, RutinaRepository.predeterminado(), atajos, preferencias));
+        pestanasDeModos.add(new PanelAntiAfk(antiAfk, atajos, preferencias));
         this.modos = List.copyOf(pestanasDeModos);
 
         String[] titulos = modos.stream().map(ModoPanel::titulo).toArray(String[]::new);

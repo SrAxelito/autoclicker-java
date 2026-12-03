@@ -500,7 +500,8 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
         }
     }
 
-    private static Atajo tecla(int codigo) {
+    /** Atajo de una tecla sola, con su nombre (código de JNativeHook). */
+    public static Atajo tecla(int codigo) {
         return new Atajo(Atajo.Tipo.TECLA, codigo, 0, NativeKeyEvent.getKeyText(codigo));
     }
 
