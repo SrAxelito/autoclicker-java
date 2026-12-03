@@ -10,6 +10,8 @@ import autoclicker.modelo.Velocidad;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
+import java.util.Set;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
@@ -117,6 +119,44 @@ public class PreferenciasRepository {
     public void guardarPausaAlVolver(boolean activa, int segundos) {
         prefs.putBoolean("afk.pausaAlVolver", activa);
         prefs.putInt("afk.segundosParaReanudar", segundos);
+        guardar();
+    }
+
+    /** Claves que dependen de este PC y no viajan en un perfil. */
+    private static final Set<String> SOLO_DE_ESTE_PC = Set.of(ULTIMA_CARPETA);
+
+    /** Todos los ajustes, como texto, para guardarlos en un perfil (sin lo que es solo de este PC). */
+    public Properties exportar() {
+        Properties p = new Properties();
+        try {
+            for (String clave : prefs.keys()) {
+                if (SOLO_DE_ESTE_PC.contains(clave)) continue;
+                String valor = prefs.get(clave, null);
+                if (valor != null) p.setProperty(clave, valor);
+            }
+        } catch (BackingStoreException e) {
+            // Sin acceso a los ajustes: el perfil sale vacío
+        }
+        return p;
+    }
+
+    /** Cambia todos los ajustes por los del perfil (lo que es solo de este PC se queda). */
+    public void reemplazarCon(Properties perfil) {
+        try {
+            for (String clave : prefs.keys()) {
+                if (!SOLO_DE_ESTE_PC.contains(clave)) prefs.remove(clave);
+            }
+        } catch (BackingStoreException e) {
+            // Se ponen encima los del perfil igualmente
+        }
+        aplicar(perfil);
+    }
+
+    /** Pone encima los ajustes dados, sin tocar los demás (para las plantillas). */
+    public void aplicar(Properties ajustes) {
+        for (String clave : ajustes.stringPropertyNames()) {
+            if (!SOLO_DE_ESTE_PC.contains(clave)) prefs.put(clave, ajustes.getProperty(clave));
+        }
         guardar();
     }
 

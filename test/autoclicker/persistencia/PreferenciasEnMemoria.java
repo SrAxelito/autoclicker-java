@@ -8,12 +8,12 @@ import java.util.prefs.AbstractPreferences;
  * Preferences que vive solo en memoria. Las pruebas la usan para no tocar
  * las preferencias reales del usuario (en Windows, el registro).
  */
-final class PreferenciasEnMemoria extends AbstractPreferences {
+public final class PreferenciasEnMemoria extends AbstractPreferences {
 
     private final Map<String, String> valores = new HashMap<>();
     private final Map<String, PreferenciasEnMemoria> hijos = new HashMap<>();
 
-    PreferenciasEnMemoria() {
+    public PreferenciasEnMemoria() {
         this(null, "");
     }
 

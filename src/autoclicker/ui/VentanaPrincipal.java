@@ -1,5 +1,6 @@
 package autoclicker.ui;
 
+import autoclicker.persistencia.PerfilRepository;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.persistencia.RutinaRepository;
 import autoclicker.persistencia.UltimaGrabacionRepository;
@@ -217,7 +218,11 @@ public final class VentanaPrincipal extends JFrame {
 
     private void abrirOpciones() {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();
-        new DialogoOpciones(this, preferencias, paradaEmergencia.selector(), afk).setVisible(true);
+        GestorPerfiles perfiles = new GestorPerfiles(this, preferencias, PerfilRepository.predeterminado(), () -> {
+            pararTodo();
+            guardarParametros();
+        });
+        new DialogoOpciones(this, preferencias, paradaEmergencia.selector(), afk, perfiles).setVisible(true);
     }
 
     /** Muestra la ventana al frente (también si estaba en la bandeja). La usa una segunda instancia. */

@@ -76,11 +76,16 @@ public final class RutinaRepository {
 
     /** Nombre de archivo seguro en cualquier sistema a partir del nombre de la rutina. */
     static String nombreDeArchivo(String nombre) {
+        return nombreDeArchivo(nombre, EXTENSION);
+    }
+
+    /** Lo mismo con otra extensión (la usan también los perfiles). */
+    static String nombreDeArchivo(String nombre, String extension) {
         String limpio = nombre.trim().toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-")
                 .replaceAll("^-+|-+$", "");
-        if (limpio.isEmpty()) limpio = "rutina";
+        if (limpio.isEmpty()) limpio = "sin-nombre";
         if (limpio.length() > 60) limpio = limpio.substring(0, 60);
-        return limpio + "-" + Integer.toHexString(nombre.trim().hashCode()) + EXTENSION;
+        return limpio + "-" + Integer.toHexString(nombre.trim().hashCode()) + extension;
     }
 
     private Path archivoDe(String nombre) {
