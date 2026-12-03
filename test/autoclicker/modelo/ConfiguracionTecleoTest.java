@@ -2,6 +2,8 @@ package autoclicker.modelo;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,5 +74,21 @@ class ConfiguracionTecleoTest {
     void rechazaMonitorMenorQueMenosUno() {
         assertThrows(IllegalArgumentException.class,
                 () -> new ConfiguracionTecleo(TECLA_ESPACIO, 100, 0, 0, -2));
+    }
+
+    @Test
+    void alAlternarLasTeclasVanEnOrdenYVuelvenALaPrimera() {
+        Atajo a = new Atajo(Atajo.Tipo.TECLA, 30, 0, "A");
+        Atajo d = new Atajo(Atajo.Tipo.TECLA, 32, 0, "D");
+        Atajo s = new Atajo(Atajo.Tipo.TECLA, 31, 0, "S");
+        ConfiguracionTecleo alternar = new ConfiguracionTecleo(a, 100, 0, 0)
+                .conModo(ConfiguracionTecleo.Modo.ALTERNAR, List.of(d, s));
+        assertEquals(List.of(a, d, s, a), List.of(alternar.teclaDeLaPulsacion(0), alternar.teclaDeLaPulsacion(1),
+                alternar.teclaDeLaPulsacion(2), alternar.teclaDeLaPulsacion(3)));
+
+        ConfiguracionTecleo pulsar = alternar.conModo(ConfiguracionTecleo.Modo.PULSAR, List.of(d, s));
+        assertEquals(a, pulsar.teclaDeLaPulsacion(1), "sin alternar siempre es la principal");
+        assertThrows(IllegalArgumentException.class, () -> alternar.conModo(ConfiguracionTecleo.Modo.ALTERNAR,
+                List.of(new Atajo(Atajo.Tipo.MOUSE, 4, 0, "Botón 4"))));
     }
 }

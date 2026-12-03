@@ -42,6 +42,8 @@ public final class VentanaPrincipal extends JFrame {
     private final JPanel contenido = new JPanel(tarjetas);
     private final BotonEngranaje opcionesBtn = new BotonEngranaje();
     private final JLabel logo = new JLabel();
+    /** La pestaña que se está viendo. */
+    private ModoPanel visible;
     /** Pausas del modo AFK (pausar al volver, solo con el juego al frente). */
     private final AjustesAfk afk;
     /** Atajo que detiene todo, esté visible la pestaña que esté. */
@@ -148,7 +150,22 @@ public final class VentanaPrincipal extends JFrame {
     private void mostrarModo(ModoPanel modo) {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();
         tarjetas.show(contenido, modo.titulo());
-        atajos.activarSolo(modo.clavesAtajo());
+        visible = modo;
+        actualizarAtajos();
+    }
+
+    /**
+     * Responden los atajos de la pestaña visible y los de las que están en
+     * marcha (para poder detenerlas desde otra pestaña). Si comparten tecla
+     * (F6 en Autoclicker y Autoteclado), gana la que está en marcha.
+     */
+    private void actualizarAtajos() {
+        List<String> claves = new ArrayList<>();
+        for (ModoPanel m : modos) {
+            if (m.estaOcupado()) claves.addAll(m.clavesAtajo());
+        }
+        if (visible != null) claves.addAll(visible.clavesAtajo());
+        atajos.activarSolo(claves);
     }
 
     /** Si la escucha global no arrancó, explica por qué y qué hacer (un solo aviso al abrir). */
@@ -167,23 +184,26 @@ public final class VentanaPrincipal extends JFrame {
 
     /** Mientras un modo está trabajando no se puede cambiar de pestaña ni abrir opciones. */
     private void actualizarBloqueo() {
+        // Varias cosas a la vez: las pestañas siguen activas aunque una esté trabajando
         boolean ocupado = modos.stream().anyMatch(ModoPanel::estaOcupado);
-        pestanas.setEnabled(!ocupado);
         opcionesBtn.setEnabled(!ocupado);
+        actualizarAtajos();
         actualizarBandeja();
     }
 
     /** El icono de la bandeja muestra si hay algo en marcha y qué dice su estado. */
     private void actualizarBandeja() {
         if (bandeja == null) return;
-        ModoPanel enMarcha = modos.stream().filter(ModoPanel::estaOcupado).findFirst().orElse(null);
-        if (enMarcha == null) {
+        List<ModoPanel> enMarcha = modos.stream().filter(ModoPanel::estaOcupado).toList();
+        if (enMarcha.isEmpty()) {
             bandeja.actualizarEstado(IconoBandeja.Actividad.LIBRE, null);
-        } else {
-            bandeja.actualizarEstado(
-                    enMarcha.estaGrabando() ? IconoBandeja.Actividad.GRABANDO : IconoBandeja.Actividad.ACTIVO,
-                    enMarcha.titulo() + ": " + enMarcha.textoEstado());
+            return;
         }
+        boolean grabando = enMarcha.stream().anyMatch(ModoPanel::estaGrabando);
+        String detalle = (enMarcha.size() == 1)
+                ? enMarcha.get(0).titulo() + ": " + enMarcha.get(0).textoEstado()
+                : enMarcha.size() + " en marcha: " + String.join(", ", enMarcha.stream().map(ModoPanel::titulo).toList());
+        bandeja.actualizarEstado(grabando ? IconoBandeja.Actividad.GRABANDO : IconoBandeja.Actividad.ACTIVO, detalle);
     }
 
     private void abrirOpciones() {

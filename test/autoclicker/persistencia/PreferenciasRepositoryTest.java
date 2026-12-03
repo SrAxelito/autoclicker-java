@@ -488,4 +488,20 @@ class PreferenciasRepositoryTest {
         nodo.putInt("afk.segundosParaReanudar", -4);
         assertEquals(5, repositorio.cargarSegundosParaReanudar());
     }
+
+    @Test
+    void elModoYLasTeclasAlternasSeGuardan() {
+        Atajo d = new Atajo(Atajo.Tipo.TECLA, 32, 0, "D");
+        Atajo ctrlS = new Atajo(Atajo.Tipo.TECLA, 31, Atajo.CTRL, "Ctrl + S");
+        ConfiguracionTecleo alternar = PREDETERMINADA_TECLEO.conModo(ConfiguracionTecleo.Modo.ALTERNAR, List.of(d, ctrlS));
+
+        repositorio.guardarConfiguracionTecleo(alternar);
+
+        ConfiguracionTecleo cargada = repositorio.cargarConfiguracionTecleo(PREDETERMINADA_TECLEO);
+        assertEquals(ConfiguracionTecleo.Modo.ALTERNAR, cargada.modo());
+        assertEquals(List.of(d, ctrlS), cargada.alternas());
+
+        nodo.put("tecleo.modo", "BAILAR");
+        assertEquals(ConfiguracionTecleo.Modo.PULSAR, repositorio.cargarConfiguracionTecleo(PREDETERMINADA_TECLEO).modo());
+    }
 }

@@ -1,5 +1,13 @@
 package autoclicker.ui;
 
+import java.util.ArrayList;
+import java.awt.GridLayout;
+import java.awt.Font;
+import java.awt.BorderLayout;
+import javax.swing.JPanel;
+import autoclicker.ui.tema.Tema;
+import autoclicker.ui.componentes.ControlSegmentado;
+import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.modelo.Atajo;
 import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
@@ -42,6 +50,13 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
 
     private Atajo teclaActual = TECLA_PREDETERMINADA;
     private final SelectorAtajo selectorTecla = new SelectorAtajo();
+    private final ControlSegmentado<ConfiguracionTecleo.Modo> modoControl = new ControlSegmentado<>(
+            ConfiguracionTecleo.Modo.values(), new String[]{"Pulsar", "Mantener", "Alternar"});
+    /** Al alternar, las teclas que van después de la principal. */
+    private final List<Atajo> alternas = new ArrayList<>();
+    private final Etiqueta alternasTexto = new Etiqueta("", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f));
+    private final BotonModerno agregarTeclaBtn = new BotonModerno("Agregar tecla", BotonModerno.Variante.SECUNDARIO);
+    private final BotonModerno quitarTeclaBtn = new BotonModerno("Quitar", BotonModerno.Variante.SECUNDARIO);
 
     // Los valores con los que nacen los campos son los predeterminados de la primera vez
     private final CampoIntervalo intervaloCampo =
@@ -71,8 +86,30 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
 
         mostrarConfiguracion(preferencias.cargarConfiguracionTecleo(leerConfiguracionParaGuardar()));
 
+        modoControl.alCambiar(m -> actualizarControles());
+        agregarTeclaBtn.addActionListener(e -> capturarAlterna());
+        quitarTeclaBtn.addActionListener(e -> {
+            if (!alternas.isEmpty()) alternas.remove(alternas.size() - 1);
+            actualizarControles();
+        });
+
+        JPanel botonesAlternas = new JPanel(new GridLayout(1, 2, 8, 0));
+        botonesAlternas.setOpaque(false);
+        botonesAlternas.add(agregarTeclaBtn);
+        botonesAlternas.add(quitarTeclaBtn);
+        JPanel filaAlternas = new JPanel(new BorderLayout(12, 0));
+        filaAlternas.setOpaque(false);
+        filaAlternas.add(alternasTexto, BorderLayout.CENTER);
+        filaAlternas.add(botonesAlternas, BorderLayout.EAST);
+        JPanel contenidoModo = new JPanel(new BorderLayout(0, 8));
+        contenidoModo.setOpaque(false);
+        contenidoModo.add(modoControl, BorderLayout.NORTH);
+        contenidoModo.add(filaAlternas, BorderLayout.CENTER);
+
         Diseno.Pila opciones = pilaDeOpciones();
         opciones.agregar(Diseno.tarjeta("Tecla a pulsar", selectorTecla, "Acepta modificadores (Ctrl, Alt, Shift)"), 0);
+        opciones.agregar(Diseno.tarjeta("Modo", contenidoModo,
+                "Mantener: la deja apretada (W para caminar). Alternar: una tecla distinta cada vez"), 12);
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Intervalo entre pulsaciones", intervaloCampo, null),
                 Diseno.tarjeta("Espera inicial", esperaCampo, null)), 12);
@@ -124,7 +161,9 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
                 repeticionesCampo.getValor(),
                 esperaCampo.getValor(),
                 selectorMonitor.monitorParaTrabajar(),
-                limiteCampo.getValor());
+                limiteCampo.getValor(),
+                modoControl.getSeleccion(),
+                alternas);
     }
 
     /** Configuración para persistir: conserva el último monitor elegido o cargado. */
@@ -135,7 +174,9 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
                 repeticionesCampo.getValor(),
                 esperaCampo.getValor(),
                 selectorMonitor.monitorParaGuardar(),
-                limiteCampo.getValor());
+                limiteCampo.getValor(),
+                modoControl.getSeleccion(),
+                alternas);
     }
 
     /** Pone una configuración en los campos; cada campo ajusta el valor a sus propios límites. */
@@ -148,6 +189,32 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         limiteCampo.setValor(config.limiteMinutos());
         esperaCampo.setValor(config.esperaSegundos());
         selectorMonitor.setMonitor(config.monitor());
+        modoControl.setSeleccion(config.modo());
+        alternas.clear();
+        alternas.addAll(config.alternas().isEmpty() ? preferencias.cargarTeclasAlternas() : config.alternas());
+        actualizarControles();
+    }
+
+    /** Captura una tecla más para alternar. */
+    private void capturarAlterna() {
+        if (atajos.estaCapturando()) atajos.cancelarCaptura();
+        agregarTeclaBtn.setText("Pulsa una tecla…");
+        atajos.capturarSoloTeclas(nueva -> {
+            agregarTeclaBtn.setText("Agregar tecla");
+            if (nueva == null || !ConversorTeclas.esConvertible(nueva.codigo())) return;
+            if (alternas.size() + 1 < ConfiguracionTecleo.MAXIMO_TECLAS) alternas.add(nueva);
+            actualizarControles();
+        });
+    }
+
+    private String textoAlternas() {
+        if (modoControl.getSeleccion() != ConfiguracionTecleo.Modo.ALTERNAR) {
+            return alternas.isEmpty() ? "Una sola tecla" : "Una sola tecla · " + alternas.size() + " más guardadas para alternar";
+        }
+        if (alternas.isEmpty()) return "Agrega las teclas que van después de " + teclaActual.nombre();
+        StringBuilder sb = new StringBuilder(teclaActual.nombre());
+        alternas.forEach(a -> sb.append(" → ").append(a.nombre()));
+        return sb.append(" → …").toString();
     }
 
     // ---- Acciones ----
@@ -168,6 +235,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
             }
             teclaActual = nueva;
             selectorTecla.setNombre(nueva.nombre());
+            alternasTexto.setText(textoAlternas());
         });
     }
 
@@ -227,6 +295,13 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         if (sesion == null || !servicio.estaCorriendo() || servicio.estaPausado()) return;
         long ms = servicio.milisegundosEnMarcha();
         if (ms < 0) return;   // cuenta regresiva: se ve el mensaje del servicio
+        if (sesion.modo() == ConfiguracionTecleo.Modo.MANTENER) {
+            ProgresoSesion p = ProgresoSesion.calcular(0, 0, 0, ms, sesion.limiteMinutos());
+            estado.setEstado("Manteniendo " + sesion.tecla().nombre() + "...  ·  " + p.cola(ms),
+                    IndicadorEstado.Tono.ACTIVO);
+            estado.setProgreso(p.fraccion());
+            return;
+        }
         int hechos = servicio.pulsacionesHechas();
         ProgresoSesion p = ProgresoSesion.calcular(hechos, sesion.repeticiones(), sesion.intervaloMs(), ms,
                 sesion.limiteMinutos());
@@ -258,9 +333,17 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         iniciarBtn.setEnabled(libre);
         detenerBtn.setEnabled(!libre);
         selectorTecla.setEnabled(libre);
-        intervaloCampo.setEnabled(libre);
+        ConfiguracionTecleo.Modo modo = modoControl.getSeleccion();
+        boolean repetido = modo != ConfiguracionTecleo.Modo.MANTENER;
+        boolean alternando = modo == ConfiguracionTecleo.Modo.ALTERNAR;
+        modoControl.setEnabled(libre);
+        agregarTeclaBtn.setEnabled(libre && alternando && alternas.size() + 1 < ConfiguracionTecleo.MAXIMO_TECLAS);
+        quitarTeclaBtn.setEnabled(libre && alternando && !alternas.isEmpty());
+        alternasTexto.setText(textoAlternas());
+        alternasTexto.setAtenuada(!libre);
+        intervaloCampo.setEnabled(libre && repetido);
         esperaCampo.setEnabled(libre);
-        repeticionesCampo.setEnabled(libre);
+        repeticionesCampo.setEnabled(libre && repetido);
         limiteCampo.setEnabled(libre);
         selectorMonitor.setEnabled(libre);
         atajo.setEnabled(libre);

@@ -158,7 +158,6 @@ public class TecleadorService {
     // ---- Lógica interna ----
 
     private void ejecutar(ConfiguracionTecleo config) {
-        int hechos = 0;
         String mensajeFinal = "Detenido";
         pausado.set(false);
         try {
@@ -167,16 +166,15 @@ public class TecleadorService {
                 Thread.sleep(1000);
             }
 
-            int codigoJava = ConversorTeclas.aCodigoJava(config.tecla().codigo());
-            if (codigoJava == KeyEvent.VK_UNDEFINED || codigoJava <= 0) {
-                mensajeFinal = "Tecla no soportada";
-                return;
+            // Todas las teclas tienen que poder pulsarse antes de empezar
+            for (int i = 0; i <= config.alternas().size(); i++) {
+                Atajo t = config.teclaDeLaPulsacion(i);
+                int codigo = ConversorTeclas.aCodigoJava(t.codigo());
+                if (codigo == KeyEvent.VK_UNDEFINED || codigo <= 0) {
+                    mensajeFinal = "Tecla no soportada: " + t.nombre();
+                    return;
+                }
             }
-
-            listener.alCambiarEstado("Pulsando...");
-            long pausaPresionMs = pausaPresionMs(config);
-            long intervaloNs = TimeUnit.MILLISECONDS.toNanos(config.intervaloMs());
-            long siguiente = System.nanoTime();
 
             UbicacionCursor ubicacion = (config.monitor() >= 0)
                     ? creadorUbicacion.apply(config.monitor())
@@ -185,49 +183,15 @@ public class TecleadorService {
                     FiltroMonitor.ESPERA_REANUDACION_NS, condiciones);
 
             cronometro.empezar(config.limiteMinutos(), System.nanoTime());
-            while (corriendo.get() && (config.esInfinito() || hechos < config.repeticiones())
-                    && !cronometro.seCumplio(System.nanoTime())) {
-                FiltroMonitor.Decision decision = filtro.evaluar(System.nanoTime());
-                if (decision.cambio() == FiltroMonitor.CambioEstado.PAUSADO) {
-                    pausado.set(true);
-                    listener.alCambiarEstado(filtro.mensajePausa());
-                } else if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
-                    pausado.set(false);
-                    listener.alCambiarEstado("Pulsando...");
-                }
-
-                if (!decision.puedeActuar()) {
-                    Thread.sleep(PASO_REVISION_PAUSA_MS);
-                    continue;
-                }
-
-                if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
-                    siguiente = System.nanoTime();
-                }
-
-                pulsar(config, codigoJava, pausaPresionMs);
-                hechos = pulsaciones.incrementAndGet();
-
-                if (!config.esInfinito() && hechos >= config.repeticiones()) break;
-
-                siguiente += intervaloNs;
-                if (siguiente - System.nanoTime() > 0) {
-                    esperarHasta(cronometro.sinPasarDelLimite(siguiente));
-                } else {
-                    siguiente = System.nanoTime();
-                }
-            }
-
-            if (cronometro.terminoPorTiempo()) {
-                mensajeFinal = "Terminado por tiempo — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
-            } else if (!config.esInfinito() && hechos >= config.repeticiones()) {
-                mensajeFinal = "Terminado — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
+            if (config.modo() == ConfiguracionTecleo.Modo.MANTENER) {
+                mantener(config, filtro);
             } else {
-                mensajeFinal = "Detenido — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
+                pulsarRepetido(config, filtro);
             }
+            mensajeFinal = mensajeFinal(config);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            mensajeFinal = "Detenido — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
+            mensajeFinal = mensajeFinal(config);
         } finally {
             soltarTodo();
             pausado.set(false);
@@ -236,51 +200,125 @@ public class TecleadorService {
         }
     }
 
-    private void pulsar(ConfiguracionTecleo config, int codigoJava, long pausaPresionMs) throws InterruptedException {
-        Deque<Integer> pulsadas = new ArrayDeque<>();
-        try {
-            int mods = config.tecla().modificadores();
-            if ((mods & Atajo.CTRL) != 0) {
-                controles.keyPress(KeyEvent.VK_CONTROL);
-                pulsadas.push(KeyEvent.VK_CONTROL);
-                teclasSostenidas.add(KeyEvent.VK_CONTROL);
+    private String mensajeFinal(ConfiguracionTecleo config) {
+        String inicio = cronometro.terminoPorTiempo() ? "Terminado por tiempo — " : null;
+        if (config.modo() == ConfiguracionTecleo.Modo.MANTENER) {
+            return (inicio != null ? inicio : "Detenido — ") + "tecla soltada";
+        }
+        int hechos = pulsaciones.get();
+        if (inicio == null) {
+            inicio = (!config.esInfinito() && hechos >= config.repeticiones()) ? "Terminado — " : "Detenido — ";
+        }
+        return inicio + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
+    }
+
+    /** Pulsar (o alternar teclas) cada intervalo, las veces pedidas. */
+    private void pulsarRepetido(ConfiguracionTecleo config, FiltroMonitor filtro) throws InterruptedException {
+        listener.alCambiarEstado("Pulsando...");
+        long pausaPresionMs = pausaPresionMs(config);
+        long intervaloNs = TimeUnit.MILLISECONDS.toNanos(config.intervaloMs());
+        long siguiente = System.nanoTime();
+        int hechos = 0;
+
+        while (corriendo.get() && (config.esInfinito() || hechos < config.repeticiones())
+                && !cronometro.seCumplio(System.nanoTime())) {
+            FiltroMonitor.Decision decision = revisar(filtro, "Pulsando...");
+            if (!decision.puedeActuar()) {
+                Thread.sleep(PASO_REVISION_PAUSA_MS);
+                continue;
             }
-            if ((mods & Atajo.ALT) != 0) {
-                controles.keyPress(KeyEvent.VK_ALT);
-                pulsadas.push(KeyEvent.VK_ALT);
-                teclasSostenidas.add(KeyEvent.VK_ALT);
-            }
-            if ((mods & Atajo.SHIFT) != 0) {
-                controles.keyPress(KeyEvent.VK_SHIFT);
-                pulsadas.push(KeyEvent.VK_SHIFT);
-                teclasSostenidas.add(KeyEvent.VK_SHIFT);
-            }
-            if ((mods & Atajo.META) != 0) {
-                controles.keyPress(KeyEvent.VK_META);
-                pulsadas.push(KeyEvent.VK_META);
-                teclasSostenidas.add(KeyEvent.VK_META);
+            if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
+                siguiente = System.nanoTime();
             }
 
-            controles.keyPress(codigoJava);
-            pulsadas.push(codigoJava);
-            teclasSostenidas.add(codigoJava);
-
-            if (pausaPresionMs > 0) {
-                Thread.sleep(pausaPresionMs);
+            Deque<Integer> pulsadas = presionar(config.teclaDeLaPulsacion(hechos));
+            try {
+                if (pausaPresionMs > 0) Thread.sleep(pausaPresionMs);
+            } finally {
+                soltar(pulsadas);
             }
-        } finally {
-            while (!pulsadas.isEmpty()) {
-                int tecla = pulsadas.pop();
-                try {
-                    controles.keyRelease(tecla);
-                } catch (IllegalArgumentException ignorada) {
-                }
-                teclasSostenidas.remove(tecla);
+            hechos = pulsaciones.incrementAndGet();
+
+            if (!config.esInfinito() && hechos >= config.repeticiones()) break;
+
+            siguiente += intervaloNs;
+            if (siguiente - System.nanoTime() > 0) {
+                esperarHasta(cronometro.sinPasarDelLimite(siguiente));
+            } else {
+                siguiente = System.nanoTime();
             }
         }
     }
 
-    /** Espera durmiendo hasta el instante límite indicado, sin espera activa. */
+    /**
+     * Deja la tecla presionada hasta detener. En pausa (otro monitor, usuario
+     * presente...) la suelta y al reanudar la vuelve a presionar.
+     */
+    private void mantener(ConfiguracionTecleo config, FiltroMonitor filtro) throws InterruptedException {
+        String mensaje = "Manteniendo " + config.tecla().nombre() + "...";
+        listener.alCambiarEstado(mensaje);
+        Deque<Integer> pulsadas = null;
+        try {
+            while (corriendo.get() && !cronometro.seCumplio(System.nanoTime())) {
+                FiltroMonitor.Decision decision = revisar(filtro, mensaje);
+                if (decision.puedeActuar() && pulsadas == null) {
+                    pulsadas = presionar(config.tecla());
+                } else if (!decision.puedeActuar() && pulsadas != null) {
+                    soltar(pulsadas);
+                    pulsadas = null;
+                }
+                Thread.sleep(PASO_REVISION_PAUSA_MS);
+            }
+        } finally {
+            if (pulsadas != null) soltar(pulsadas);
+        }
+    }
+
+    private FiltroMonitor.Decision revisar(FiltroMonitor filtro, String mensajeAlReanudar) {
+        FiltroMonitor.Decision decision = filtro.evaluar(System.nanoTime());
+        if (decision.cambio() == FiltroMonitor.CambioEstado.PAUSADO) {
+            pausado.set(true);
+            listener.alCambiarEstado(filtro.mensajePausa());
+        } else if (decision.cambio() == FiltroMonitor.CambioEstado.REANUDADO) {
+            pausado.set(false);
+            listener.alCambiarEstado(mensajeAlReanudar);
+        }
+        return decision;
+    }
+
+    /** Presiona los modificadores y la tecla (en ese orden); devuelve lo presionado para soltarlo al revés. */
+    private Deque<Integer> presionar(Atajo tecla) {
+        Deque<Integer> pulsadas = new ArrayDeque<>();
+        int mods = tecla.modificadores();
+        int[][] modificadores = {
+                {Atajo.CTRL, KeyEvent.VK_CONTROL}, {Atajo.ALT, KeyEvent.VK_ALT},
+                {Atajo.SHIFT, KeyEvent.VK_SHIFT}, {Atajo.META, KeyEvent.VK_META}};
+        for (int[] m : modificadores) {
+            if ((mods & m[0]) != 0) {
+                controles.keyPress(m[1]);
+                pulsadas.push(m[1]);
+                teclasSostenidas.add(m[1]);
+            }
+        }
+        int codigo = ConversorTeclas.aCodigoJava(tecla.codigo());
+        controles.keyPress(codigo);
+        pulsadas.push(codigo);
+        teclasSostenidas.add(codigo);
+        return pulsadas;
+    }
+
+    private void soltar(Deque<Integer> pulsadas) {
+        while (!pulsadas.isEmpty()) {
+            int tecla = pulsadas.pop();
+            try {
+                controles.keyRelease(tecla);
+            } catch (IllegalArgumentException ignorada) {
+                // tecla que Robot no sabe soltar en este sistema
+            }
+            teclasSostenidas.remove(tecla);
+        }
+    }
+
     private void esperarHasta(long instanteNs) throws InterruptedException {
         Espera.hasta(instanteNs, corriendo::get);
     }
