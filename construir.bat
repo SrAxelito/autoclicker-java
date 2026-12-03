@@ -46,11 +46,28 @@ jpackage --type app-image --input build\app --main-jar AutoClicker.jar --main-cl
     --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es" ^
     --dest build\salida || goto error
 
+rem Instalador .exe: necesita WiX Toolset 3 (candle y light en el PATH). Si no
+rem esta, se salta: el zip de arriba sigue sirviendo sin instalar nada.
+where candle >nul 2>nul
+if errorlevel 1 (
+    echo WiX Toolset no esta instalado: se omite el instalador .exe
+) else (
+    echo Generando el instalador...
+    jpackage --type exe --app-image build\salida\AutoClicker ^
+        --name AutoClicker --app-version %VERSION% --vendor "AutoClicker Java" ^
+        --description "Autoclicker y grabador de acciones" --license-file LICENSE ^
+        --win-per-user-install --win-dir-chooser --win-menu --win-menu-group AutoClicker --win-shortcut ^
+        --win-upgrade-uuid 6f4c3e2a-8b1d-4f7e-9a3c-2d5b7e1f0a64 ^
+        --dest build\instalador || goto error
+    copy /y build\instalador\AutoClicker-%VERSION%.exe dist\%NOMBRE%-windows-instalador.exe >nul || goto error
+)
+
 echo Comprimiendo...
 powershell -NoProfile -Command "Compress-Archive -Path 'build\salida\AutoClicker' -DestinationPath 'dist\%NOMBRE%-windows-x64.zip' -Force" || goto error
 
 echo.
 echo Listo. En la carpeta dist:
+echo   %NOMBRE%-windows-instalador.exe   (si estaba WiX: instala con acceso en el menu Inicio)
 echo   %NOMBRE%-windows-x64.zip   (descomprimir y abrir AutoClicker.exe, no necesita Java)
 echo   %NOMBRE%-portable.zip      (descomprimir y abrir AutoClicker.jar; necesita Java 21 o superior)
 echo Para probar sin comprimir: build\salida\AutoClicker\AutoClicker.exe
