@@ -33,46 +33,32 @@ final class Diseno {
         return panel;
     }
 
-    /** Apila componentes verticalmente ocupando todo el ancho. */
+    /**
+     * Apila componentes verticalmente ocupando todo el ancho. Pone en el panel
+     * un {@link LayoutPila}, que nunca aplasta las tarjetas.
+     */
     static final class Pila {
         private final JPanel panel;
-        private int fila = 0;
 
         Pila(JPanel panel) {
             this.panel = panel;
+            if (!(panel.getLayout() instanceof LayoutPila)) panel.setLayout(new LayoutPila());
         }
 
         void agregar(JComponent componente, int espacioArriba) {
-            GridBagConstraints c = base();
-            c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = new Insets(espacioArriba, 0, 0, 0);
-            panel.add(componente, c);
+            panel.add(componente, new LayoutPila.Lugar(espacioArriba, 0));
         }
 
         void agregar(JComponent componente, int espacioArriba, double pesoVertical) {
-            GridBagConstraints c = base();
-            c.fill = GridBagConstraints.BOTH;
-            c.weighty = pesoVertical;
-            c.insets = new Insets(espacioArriba, 0, 0, 0);
-            panel.add(componente, c);
+            panel.add(componente, new LayoutPila.Lugar(espacioArriba, pesoVertical));
         }
 
         /** Espacio flexible: empuja lo que venga después hacia abajo. */
         void agregarRelleno() {
-            GridBagConstraints c = base();
-            c.weighty = 1;
-            c.fill = GridBagConstraints.BOTH;
             JPanel relleno = new JPanel();
             relleno.setOpaque(false);
-            panel.add(relleno, c);
-        }
-
-        private GridBagConstraints base() {
-            GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0;
-            c.gridy = fila++;
-            c.weightx = 1;
-            return c;
+            relleno.setPreferredSize(new Dimension(0, 0));
+            panel.add(relleno, new LayoutPila.Lugar(0, 1));
         }
     }
 }

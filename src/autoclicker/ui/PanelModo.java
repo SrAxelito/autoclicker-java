@@ -6,7 +6,6 @@ import autoclicker.ui.componentes.PanelDesplazable;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
-import java.awt.GridBagLayout;
 
 /**
  * Base de las pestañas: reúne lo que todas hacen igual, que es dibujarse como
@@ -35,7 +34,7 @@ abstract class PanelModo extends JPanel implements ModoPanel {
     }
 
     private static JPanel zona() {
-        JPanel panel = new JPanel(new GridBagLayout());
+        JPanel panel = new JPanel(new LayoutPila());
         panel.setOpaque(false);
         return panel;
     }
