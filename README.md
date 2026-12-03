@@ -124,7 +124,9 @@ chmod +x construir.sh
 ./construir.sh [version]      # Ejemplo: ./construir.sh 1.9.0
 ```
 
-> **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla). Al publicar una etiqueta `vX.Y.Z`, GitHub Actions usa la de la etiqueta.
+> **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla).
+
+> **Publicar una versión:** basta con subir el número en `VERSION` y llevar ese cambio a `main` con un Pull Request. Al llegar a `main`, GitHub Actions ve que la etiqueta `vX.Y.Z` todavía no existe, la crea, compila en Windows, macOS y Linux y publica el Release con los ejecutables y las notas de los PRs. También se puede publicar subiendo a mano una etiqueta `vX.Y.Z`.
 
 > **Resultado:** Los artefactos generados se sitúan en el directorio `dist/` (comprimidos listos para distribución) y en `build/salida/` (aplicación desempaquetada para validación inmediata).
 

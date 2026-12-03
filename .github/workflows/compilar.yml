@@ -2,7 +2,9 @@ name: Compilar
 
 # - En cada push a main/develop y en cada Pull Request: ejecuta las pruebas y
 #   compila en Windows, macOS y Linux para comprobar que nada se rompió.
-# - Al subir una etiqueta vX.Y.Z: además publica los ejecutables en un Release.
+# - Al llegar a main una versión nueva (archivo VERSION sin etiqueta vX.Y.Z
+#   todavía): crea la etiqueta y publica los ejecutables en un Release.
+# - Al subir a mano una etiqueta vX.Y.Z: también publica el Release.
 on:
   push:
     branches: [main, develop]
@@ -11,8 +13,44 @@ on:
   workflow_dispatch:
 
 jobs:
+  version:
+    name: Versión
+    runs-on: ubuntu-latest
+    outputs:
+      valor: ${{ steps.leer.outputs.valor }}
+      publicar: ${{ steps.leer.outputs.publicar }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Leer la versión y decidir si se publica
+        id: leer
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # Etiqueta subida a mano: se publica con esa versión
+            version="${GITHUB_REF_NAME#v}"
+            publicar=true
+          else
+            version="$(tr -d ' \r\n' < VERSION)"
+            publicar=false
+            # En main, si la etiqueta de esta versión todavía no existe, es una versión nueva
+            if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&
+               ! git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+              publicar=true
+            fi
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Versión no válida: '$version' (se espera X.Y.Z en el archivo VERSION)"
+            exit 1
+          fi
+          echo "Versión $version · publicar: $publicar"
+          echo "valor=$version" >> "$GITHUB_OUTPUT"
+          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+
   compilar:
     name: Compilar en ${{ matrix.os }}
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -20,23 +58,20 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Calcular versión
-        id: version
-        shell: bash
-        run: |
-          # Con etiqueta vX.Y.Z se usa esa versión; sin etiqueta, la que traen los scripts
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "valor=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "valor=" >> "$GITHUB_OUTPUT"
-          fi
+      # JUnit se descarga de Maven Central solo si no está en la caché
+      # (descargarlo en cada ejecución a veces daba error 429).
+      - name: Caché de JUnit
+        uses: actions/cache@v6
+        with:
+          path: lib/pruebas
+          key: junit-${{ hashFiles('probar.sh', 'probar.bat') }}
 
       - name: Pruebas (Windows)
         if: runner.os == 'Windows'
@@ -50,14 +85,14 @@ jobs:
       - name: Compilar (Windows)
         if: runner.os == 'Windows'
         shell: cmd
-        run: construir.bat ${{ steps.version.outputs.valor }}
+        run: construir.bat ${{ needs.version.outputs.valor }}
 
       - name: Compilar (macOS y Linux)
         if: runner.os != 'Windows'
-        run: bash construir.sh ${{ steps.version.outputs.valor }}
+        run: bash construir.sh ${{ needs.version.outputs.valor }}
 
       - name: Guardar resultados
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AutoClicker-${{ runner.os }}
           # El paquete de cada sistema; la versión portable es igual en los tres,
@@ -70,19 +105,25 @@ jobs:
 
   publicar:
     name: Publicar Release
-    needs: compilar
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, compilar]
+    if: needs.version.outputs.publicar == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v2
+      # Si la etiqueta no existe, se crea en este commit de main
+      - uses: softprops/action-gh-release@v3
         with:
+          tag_name: v${{ needs.version.outputs.valor }}
+          name: v${{ needs.version.outputs.valor }}
+          target_commitish: ${{ github.sha }}
           files: dist/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
+          make_latest: true
