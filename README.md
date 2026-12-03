@@ -4,7 +4,7 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v1.10.1-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v1.11.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
@@ -79,7 +79,7 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 | Modo | Funcionalidad Principal | Dispositivos Involucrados | Atajos Globales Predeterminados |
 | :--- | :--- | :---: | :---: |
-| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms) y **Mantener presionado**, intervalo en ms, s o min, cuenta regresiva, límite de tiempo, **Punto fijo** (los clics van siempre a unas coordenadas elegidas con *Elegir punto*) y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla, o si ese monitor se desconecta; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
+| **Autoclicker** | Disparo de clics continuos a alta velocidad en la posición del cursor, con soporte de simple/doble clic (mínimo 10 ms / 100 clics por segundo, 20 ms con doble clic y presión de 5 ms) y **Mantener presionado**, intervalo en ms, s o min, cuenta regresiva, límite de tiempo, **Puntos fijos** (los clics van a uno o varios puntos elegidos con *Agregar punto*, en rotación) y opción de **Monitor activo** (pausa la sesión si el cursor pasa a otra pantalla, o si ese monitor se desconecta; no actúa en segundo plano). | Mouse | <kbd>F6</kbd> Iniciar / Detener |
 | **Autoteclado** | Pulsa una tecla o combinación (Ctrl, Alt, Shift) de forma repetida, con intervalo (ms, s o min), espera inicial, repeticiones, límite de tiempo y opción de **Monitor activo** (pausa la sesión según la posición del cursor en pantalla; las teclas van a la ventana activa). | Teclado | <kbd>F6</kbd> Iniciar / Detener |
 | **Grabador de Mouse** | Captura y reproducción fiel de cinemática: coordenadas de movimiento, rueda de scroll y eventos de presión/liberación. | Mouse | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
 | **Grabador de Teclado** | Captura precisa de pulsaciones de teclas individuales, modificadores sostenidos y combinaciones complejas. | Teclado | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
@@ -87,6 +87,10 @@ La aplicación se estructura en cinco pestañas modulares e independientes. Para
 
 ### ✨ Aspectos Destacados de las Últimas Versiones
 
+- **v1.11.0 — Parada de Emergencia y Puntos en Rotación:**
+  - **Parada de emergencia:** <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> detiene todo lo que esté en marcha en cualquier pestaña, aunque no sea la visible. Se cambia en Opciones (⚙).
+  - **Varios puntos fijos:** el Autoclicker puede rotar entre hasta 20 puntos (1 → 2 → 3 → 1…).
+  - **Pruebas de los servicios:** el autoclicker, el autoteclado y el reproductor se prueban ejecutando sesiones completas con controles simulados.
 - **v1.10.1 — Corrección:** las tarjetas ya no se ven aplastadas cuando la ventana es más baja que las opciones (por ejemplo con dos monitores); ahora se desplazan.
 - **v1.10.0 — Grabaciones que no se pierden, Mantener Presionado y Progreso:**
   - **Grabaciones en todas las pestañas:** *Cargar* y *Guardar* también en Mouse y Teclado, y cada pestaña recuerda sola su última grabación al cerrar el programa. La tarjeta muestra la duración, las acciones y de dónde salió ("grabada hoy a las 20:15").
@@ -127,11 +131,11 @@ El proyecto incluye scripts autónomos diseñados para compilar, empaquetar y va
 
 ```bash
 # En Windows (o doble clic sobre el archivo):
-construir.bat [version]       # Ejemplo: construir.bat 1.10.0
+construir.bat [version]       # Ejemplo: construir.bat 1.11.0
 
 # En macOS y Linux:
 chmod +x construir.sh
-./construir.sh [version]      # Ejemplo: ./construir.sh 1.10.0
+./construir.sh [version]      # Ejemplo: ./construir.sh 1.11.0
 ```
 
 > **Versión:** si no se indica, los scripts usan la del archivo `VERSION` de la raíz (es el único lugar donde hay que cambiarla).

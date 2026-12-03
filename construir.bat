@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem Uso: construir.bat [version]      Ejemplo: construir.bat 1.10.0
+rem Uso: construir.bat [version]      Ejemplo: construir.bat 1.11.0
 rem Sin version se usa la del archivo VERSION.
 
 rem Trabaja siempre desde la carpeta de este archivo, se ejecute desde donde se ejecute.
