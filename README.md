@@ -4,13 +4,13 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v2.1.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v2.2.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
 [![Modo AFK](https://img.shields.io/badge/modo-AFK-8957e5?style=flat-square)](#-guía-para-juegos-afk)
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
-[![Pruebas](https://img.shields.io/badge/pruebas-309%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
+[![Pruebas](https://img.shields.io/badge/pruebas-320%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
 [![Build](https://img.shields.io/github/actions/workflow/status/SrAxelito/autoclicker-java/compilar.yml?branch=main&style=flat-square&label=build)](https://github.com/SrAxelito/autoclicker-java/actions/workflows/compilar.yml)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green?style=flat-square)](LICENSE)
 
@@ -81,7 +81,7 @@ flowchart LR
   <img src="docs/capturas/autoclicker.png" alt="Ventana de AutoClicker 2.0 con la barra lateral" width="520">
 </p>
 
-La ventana tiene una **barra lateral** con siete secciones en tres grupos y **Opciones** abajo. Un punto verde marca lo que está en marcha (rojo si está grabando), y se pueden tener **varias cosas en marcha a la vez**. Los atajos de cada sección responden cuando está visible o en marcha; la **parada de emergencia** (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd>) detiene todo desde cualquier lado.
+La ventana tiene una **barra lateral** con siete secciones en tres grupos y **Opciones** abajo. Se puede **plegar** para ver solo los iconos (botón arriba o <kbd>Ctrl</kbd> + <kbd>B</kbd>), y se pliega sola si la ventana es angosta. Un punto verde marca lo que está en marcha (rojo si está grabando), y se pueden tener **varias cosas en marcha a la vez**. Los atajos de cada sección responden cuando está visible o en marcha; la **parada de emergencia** (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd>) detiene todo desde cualquier lado.
 
 | Sección | Para qué sirve | Atajos predeterminados |
 | :--- | :--- | :---: |
@@ -92,9 +92,17 @@ La ventana tiene una **barra lateral** con siete secciones en tres grupos y **Op
 | **Mouse + Teclado** | Graba ambos juntos para macros completas. | <kbd>F11</kbd> Grabar · <kbd>F12</kbd> Reproducir |
 | **Rutinas** | Secuencias armadas a mano: clic, doble clic, mantener clic, pulsar o mantener tecla, esperar, mover el mouse a un punto o relativo y **esperar un color** en pantalla. Se guardan solas con nombre. | <kbd>F6</kbd> Iniciar / Detener |
 | **Anti-AFK** | Un gesto pequeño cada cierto tiempo (mover cámara y volver, saltar, paso adelante y atrás u otra tecla) para que el juego no te saque. | <kbd>F6</kbd> Iniciar / Detener |
-| **Opciones** | Tema, parada de emergencia, modo AFK, variación de tiempos, programar, avisos, perfiles, bandeja, mini panel, sistema y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
+| **Opciones** | Tema, color de acento, animaciones, parada de emergencia, modo AFK, variación de tiempos, programar, avisos, perfiles, bandeja, mini panel, sistema y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
 
-Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección y las flechas recorren la barra cuando tiene el foco.
+Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección, <kbd>Ctrl</kbd> + <kbd>B</kbd> pliega la barra y las flechas la recorren cuando tiene el foco.
+
+### 🎨 Temas y colores
+
+<p align="center">
+  <img src="docs/capturas/acentos.png" alt="AutoClicker con acento Lavanda, Ámbar y Plata en tema claro" width="900">
+</p>
+
+Tema **oscuro** ("Medianoche"), **claro** ("Porcelana") o el del **sistema**, y **nueve colores de acento**: Plata, Lavanda, Ámbar, Coral, Lima, Celeste hielo, Rosa, Índigo y Arena. Cada acento tiene su tono para cada tema y el texto encima siempre se lee (contraste mínimo 4.5:1, comprobado en las pruebas). La interfaz usa la fuente **Inter**, incluida, y tiene **animaciones suaves** que se pueden desactivar en Opciones.
 
 ---
 
@@ -122,6 +130,12 @@ Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección
 **7. Vigilar sin la ventana.** Al minimizar con algo en marcha aparece el **mini panel flotante** con el estado y *Detener*. Y si algo se descontrola, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> lo para todo.
 
 > ⚠️ Algunos juegos en línea prohíben automatizar en sus términos de uso. Revisa las reglas del juego antes de usarlo.
+
+### ✨ Novedades de la v2.2
+
+- **Diseño nuevo**: temas oscuro y claro renovados, **nueve colores de acento** y la fuente **Inter**.
+- **Barra lateral plegable** y **animaciones suaves** (desactivables).
+- **Opciones** ya no aplasta las tarjetas con la ventana angosta o con escalado en Windows.
 
 ### ✨ Novedades de la v2.1
 
@@ -275,8 +289,8 @@ src/autoclicker/
     ├── Programador.java · CuentaRegresiva.java · Avisos.java · AjustesSistema.java
     ├── EditorGrabacion.java                 # Editor de grabaciones
     ├── AjustesAfk.java · AtajoConfigurable.java · IconoBandeja.java
-    ├── tema/                                # Paletas claro/oscuro y tipografías
-    └── componentes/                         # BarraLateral, BotonModerno, CampoIntervalo, ControlSegmentado…
+    ├── tema/                                # Temas claro/oscuro, Acento (9 colores) y fuente Inter
+    └── componentes/                         # BarraLateral, Animacion, Nota, SelectorAcento, BotonModerno…
 ```
 
 ### Principios de Diseño Implementados:
@@ -302,8 +316,8 @@ El proyecto cuenta con una exhaustiva suite de pruebas unitarias y de integraci�
 | `autoclicker.modelo` | `Atajo`, `ConfiguracionClics`, `ConfiguracionTecleo`, `EdicionGrabacion`, `Horario`, `Rutina`… | 64 | Inmutabilidad, intervalos seguros (≥10 ms, ≥20 ms con doble clic), modos del autoteclado y descripción de los pasos. |
 | `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository`, `RutinaRepository`, `PerfilRepository` | 71 | JSON de grabaciones, rutinas y perfiles de ida y vuelta, archivos dañados y ajustes que no viajan. |
 | `autoclicker.servicio` | `AtajoService`, `ClickerService`, `RutinaService`, `Variacion`, `Discord`, `Actualizaciones`, pausas AFK… | 121 | Sesiones completas con controles simulados, teclas nunca atrapadas, pausas al usar el PC y con el juego al frente. |
-| `autoclicker.ui` | `BarraLateral`, `LayoutPila`, `CampoIntervalo`, `Programador`, `PanelAntiAfk`, plantillas… | 47 | Navegación con teclado, disposición, plantillas válidas y textos. |
-| **Total Suite** | **Proyecto Completo** | **309 tests** | **Validación integral sin fallos ni regresiones.** |
+| `autoclicker.ui` | `BarraLateral`, `LayoutPila`, diseño angosto, `Acento` (contraste), `Animacion`, `Programador`… | 58 | Navegación con teclado, disposición, plantillas válidas y textos. |
+| **Total Suite** | **Proyecto Completo** | **320 tests** | **Validación integral sin fallos ni regresiones.** |
 
 ### Aislamiento Absoluto de Pruebas:
 - **Ejecución Headless (`-Djava.awt.headless=true`):** Las pruebas no instancian ventanas visibles en la pantalla ni toman el control del cursor físico del desarrollador, lo que permite ejecutarlas de forma segura y desatendida en cualquier entorno de Integración Continua (GitHub Actions).
@@ -323,6 +337,7 @@ Este proyecto se publica y distribuye de forma abierta bajo los términos de la 
 
 ### Componentes de Terceros y Cumplimiento LGPL:
 - **[JNativeHook 2.2.2](https://github.com/kwhat/jnativehook):** Proporciona la infraestructura de ganchos globales de teclado y mouse. Se distribuye bajo los términos de la **GNU Lesser General Public License v3.0 (LGPL-3.0)**.
+- **[Inter 4.1](https://github.com/rsms/inter):** Tipografía de la interfaz, bajo la **SIL Open Font License 1.1** (recortada a caracteres latinos, dentro de `AutoClicker.jar`).
 - **[JNA 5.18.1](https://github.com/java-native-access/jna):** Permite saber qué ventana está al frente en Windows. Tiene doble licencia (Apache 2.0 o LGPL-2.1); AutoClicker la usa bajo la **Apache License 2.0**.
 - **Modularidad y Derecho de Reemplazo:** En estricto cumplimiento con la licencia LGPL, la librería se distribuye como un artefacto binario independiente y desacoplado (`jnativehook-2.2.2.jar`) sin alteración alguna de su código fuente original. El usuario tiene total libertad de sustituir esta biblioteca por cualquier otra versión compatible.
 - Para consultar el texto íntegro de las licencias de terceros y la guía detallada paso a paso para reemplazar la librería, revisa el documento **[`licencias/TERCEROS.md`](licencias/TERCEROS.md)**.

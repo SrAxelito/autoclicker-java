@@ -21,10 +21,24 @@ public final class Tema {
     // ---- Tema activo ----
 
     private static volatile TemaVisual actual = TemaVisual.CLARO;
+    private static volatile Acento acento = Acento.PREDETERMINADO;
+    private static volatile Paleta paleta = TemaVisual.CLARO.paleta(Acento.PREDETERMINADO);
     private static final List<Runnable> oyentes = new CopyOnWriteArrayList<>();
 
     public static Paleta paleta() {
-        return actual.paleta();
+        return paleta;
+    }
+
+    public static Acento acento() {
+        return acento;
+    }
+
+    /** Cambia el color de acento y avisa para que todo se repinte. */
+    public static void aplicarAcento(Acento nuevo) {
+        if (nuevo == null || nuevo == acento) return;
+        acento = nuevo;
+        paleta = actual.paleta(acento);
+        oyentes.forEach(Runnable::run);
     }
 
     public static TemaVisual actual() {
@@ -34,6 +48,7 @@ public final class Tema {
     public static void aplicar(TemaVisual nuevo) {
         if (nuevo == null || nuevo == actual) return;
         actual = nuevo;
+        paleta = actual.paleta(acento);
         oyentes.forEach(Runnable::run);
     }
 
@@ -74,20 +89,36 @@ public final class Tema {
 
     // ---- Medidas ----
 
-    public static final int RADIO = 14;
-    public static final int RADIO_CAMPO = 10;
+    public static final int RADIO = 16;
+    public static final int RADIO_CAMPO = 11;
 
     // ---- Tipografía ----
 
-    private static final String FAMILIA = elegirFamilia();
+    /** Inter, que viene con el programa: igual en Windows, macOS y Linux. Null si no se pudo cargar. */
+    private static final Font INTER = cargar("Inter-Regular.ttf");
+    private static final Font INTER_SEMI = cargar("Inter-SemiBold.ttf");
+    private static final String FAMILIA = (INTER != null) ? null : elegirFamilia();
+
+    private static Font cargar(String archivo) {
+        try (java.io.InputStream in = Tema.class.getResourceAsStream("fuentes/" + archivo)) {
+            if (in == null) return null;
+            Font f = Font.createFont(Font.TRUETYPE_FONT, in);
+            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(f);
+            return f;
+        } catch (java.io.IOException | FontFormatException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Si se está usando Inter (y no la fuente del sistema). */
+    public static boolean conInter() {
+        return INTER != null;
+    }
 
     /**
-     * Busca la primera familia instalada entre las preferidas.
-     *
-     * No se pide la lista completa de fuentes del sistema: armarla obliga a
-     * Java a leer todas las fuentes instaladas y retrasa la apertura de la
-     * ventana. Preguntar por una familia que sí existe es inmediato, así que
-     * la primera candidata es la que trae cada sistema.
+     * Sin Inter (por ejemplo, al probar sin empaquetar), la primera familia
+     * instalada entre las preferidas. No se pide la lista completa de fuentes:
+     * armarla obliga a Java a leerlas todas y retrasa la apertura.
      */
     private static String elegirFamilia() {
         for (String candidata : candidatas()) {
@@ -98,9 +129,9 @@ public final class Tema {
 
     private static String[] candidatas() {
         String sistema = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        if (sistema.contains("win")) return new String[]{"Segoe UI", "Inter", "Roboto"};
-        if (sistema.contains("mac")) return new String[]{"Helvetica Neue", "Inter", "Roboto"};
-        return new String[]{"Inter", "Roboto"};
+        if (sistema.contains("win")) return new String[]{"Segoe UI", "Roboto"};
+        if (sistema.contains("mac")) return new String[]{"Helvetica Neue", "Roboto"};
+        return new String[]{"Roboto", Font.SANS_SERIF};
     }
 
     /** Cuando una familia no existe, Java entrega en su lugar la fuente genérica "Dialog". */
@@ -108,7 +139,12 @@ public final class Tema {
         return new Font(familia, Font.PLAIN, 12).getFamily(Locale.ENGLISH).equalsIgnoreCase(familia);
     }
 
+    /** Negrita = Inter SemiBold: se ve más fina y moderna que una negrita completa. */
     public static Font fuente(int estilo, float tamano) {
+        if (INTER != null) {
+            Font base = ((estilo & Font.BOLD) != 0 && INTER_SEMI != null) ? INTER_SEMI : INTER;
+            return base.deriveFont(Font.PLAIN, tamano);
+        }
         return new Font(FAMILIA, estilo, 1).deriveFont(tamano);
     }
 

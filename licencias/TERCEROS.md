@@ -57,3 +57,13 @@ descargan al ejecutar las pruebas.
 - **Código fuente de esta versión:** <https://github.com/java-native-access/jna/tree/5.18.1>
 - **Modificaciones:** ninguna. Se distribuye el archivo original como
   `jna-5.18.1.jar`, separado del código de AutoClicker.
+
+## Inter 4.1 (fuente)
+
+- **Qué hace:** es la tipografía de la interfaz, igual en Windows, macOS y Linux.
+- **Copyright:** (c) 2016 The Inter Project Authors (<https://github.com/rsms/inter>).
+- **Licencia:** SIL Open Font License 1.1, cuyo texto está en `OFL-1.1-Inter.txt`,
+  en esta misma carpeta.
+- **Modificaciones:** se usan los estilos Regular y SemiBold recortados a los
+  caracteres latinos (para que pesen unos 60 KB cada uno), sin otros cambios.
+  Van dentro de `AutoClicker.jar`, en `autoclicker/ui/tema/fuentes/`.

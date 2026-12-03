@@ -32,7 +32,25 @@ public final class BotonModerno extends JButton {
         setOpaque(false);
         setRolloverEnabled(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        // El color de "mouse encima" entra y sale con un fundido corto
+        getModel().addChangeListener(e -> {
+            boolean ahora = getModel().isRollover() && isEnabled();
+            if (ahora == rolloverAntes) return;
+            rolloverAntes = ahora;
+            double desde = brillo;
+            double hasta = ahora ? 1 : 0;
+            if (fundido != null) fundido.cancelar();
+            fundido = Animacion.correr(Animacion.RAPIDA, t -> {
+                brillo = Animacion.entre(desde, hasta, t);
+                repaint();
+            }, null);
+        });
     }
+
+    /** 0 = normal, 1 = con el mouse encima (valores intermedios durante el fundido). */
+    private double brillo;
+    private boolean rolloverAntes;
+    private Animacion fundido;
 
     /** Texto completo y una versión corta que se usa si el completo no cabe. */
     public void setTextos(String completo, String corto) {
@@ -80,7 +98,7 @@ public final class BotonModerno extends JButton {
             texto = Tema.paleta().textoDeshabilitado();
         } else if (variante == Variante.PRIMARIO) {
             fondo = Tema.paleta().acento();
-            texto = Color.WHITE;
+            texto = Tema.paleta().textoSobreAcento();
         } else if (variante == Variante.PELIGRO) {
             fondo = Tema.paleta().peligroFondo();
             texto = Tema.paleta().peligro();
@@ -93,12 +111,15 @@ public final class BotonModerno extends JButton {
             ButtonModel m = getModel();
             if (m.isPressed()) {
                 fondo = Tema.mezclar(fondo, Color.BLACK, 0.12f);
-            } else if (m.isRollover()) {
-                fondo = switch (variante) {
-                    case PRIMARIO -> Tema.mezclar(fondo, Color.WHITE, 0.12f);
+            } else if (brillo > 0) {
+                Color normal = fondo;
+                Color encima = switch (variante) {
+                    case PRIMARIO -> Tema.paleta().acentoClaro()
+                            ? Tema.mezclar(fondo, Color.BLACK, 0.10f) : Tema.mezclar(fondo, Color.WHITE, 0.14f);
                     case PELIGRO -> Tema.mezclar(fondo, Tema.paleta().peligro(), 0.10f);
                     case SECUNDARIO -> Tema.mezclar(fondo, Tema.paleta().borde(), 0.40f);
                 };
+                fondo = Tema.mezclar(normal, encima, (float) brillo);
             }
         }
 
@@ -115,7 +136,7 @@ public final class BotonModerno extends JButton {
 
         if (isFocusOwner() && isEnabled()) {
             Color bordeFoco = switch (variante) {
-                case PRIMARIO -> Tema.mezclar(fondo, Color.WHITE, 0.55f);
+                case PRIMARIO -> Tema.mezclar(fondo, Tema.paleta().textoSobreAcento(), 0.55f);
                 case PELIGRO -> Tema.mezclar(Tema.paleta().peligro(), Tema.paleta().peligroFondo(), 0.5f);
                 case SECUNDARIO -> Tema.paleta().acento();
             };

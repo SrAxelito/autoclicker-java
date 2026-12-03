@@ -3,6 +3,29 @@
 Todas las versiones de AutoClicker Java, de la más nueva a la más vieja.
 Las descargas están en [Releases](https://github.com/SrAxelito/autoclicker-java/releases).
 
+## v2.2.0 — Diseño nuevo
+
+### Nuevo
+- **Nueve colores de acento** a elegir en Opciones: Plata (predeterminado),
+  Lavanda, Ámbar, Coral, Lima, Celeste hielo, Rosa, Índigo y Arena, cada uno
+  con su tono para el tema claro y el oscuro.
+- **Temas nuevos**: oscuro "Medianoche" (casi negro, las tarjetas se separan
+  por luz) y claro "Porcelana".
+- **Fuente Inter** incluida: se ve igual en Windows, macOS y Linux.
+- **Barra lateral plegable**: botón o <kbd>Ctrl</kbd>+<kbd>B</kbd> para dejar
+  solo los iconos; se pliega sola con la ventana angosta.
+- **Animaciones suaves**: la barra al plegarse, el resaltado de la sección que
+  se desliza, los segmentos, los botones, el cambio de sección, la barra de
+  progreso, el mini panel y los puntos de "en marcha" que laten. Se pueden
+  desactivar en Opciones.
+
+### Corregido
+- Opciones ya no aplasta las tarjetas ni corta los controles con la ventana
+  angosta o con escalado de Windows.
+- Las notas de las tarjetas pasan a la línea siguiente en vez de cortarse con "…".
+- La ventana se puede achicar hasta 640 px de ancho; las tarjetas en dos
+  columnas se apilan cuando no caben.
+
 ## v2.1.0 — Dejarlo solo de noche
 
 ### Nuevo

@@ -7,9 +7,11 @@ import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.ControlSegmentado;
-import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.PanelDesplazable;
 import autoclicker.ui.componentes.PanelTarjeta;
+import autoclicker.ui.componentes.Animacion;
+import autoclicker.ui.componentes.SelectorAcento;
+import autoclicker.ui.tema.Acento;
 import autoclicker.ui.tema.Tema;
 import autoclicker.ui.tema.PreferenciaTema;
 
@@ -34,7 +36,8 @@ final class PanelOpciones extends JPanel {
                   JComponent controlesAvisos, JComponent controlesProgramar, JComponent controlesSistema) {
         super(new BorderLayout());
         setOpaque(false);
-        JPanel raiz = new JPanel(new GridBagLayout());
+        // LayoutPila y no GridBagLayout: con la ventana angosta, GridBag aplastaba las tarjetas
+        JPanel raiz = new JPanel(new LayoutPila());
         raiz.setOpaque(false);
 
         ControlSegmentado<PreferenciaTema> selectorTema = new ControlSegmentado<>(PreferenciaTema.values());
@@ -47,6 +50,32 @@ final class PanelOpciones extends JPanel {
 
         PanelTarjeta tarjetaTema = Diseno.tarjeta("Tema", selectorTema,
                 "Sistema sigue el modo claro u oscuro del equipo");
+
+        SelectorAcento selectorAcento = new SelectorAcento(Tema.acento());
+        autoclicker.ui.componentes.Nota notaAcento = new autoclicker.ui.componentes.Nota(textoAcento(Tema.acento()));
+        selectorAcento.setAlCambiar(a -> {
+            Tema.aplicarAcento(a);
+            preferencias.guardarTexto(CLAVE_ACENTO, a.name());
+            notaAcento.setText(textoAcento(a));
+            SwingUtilities.getWindowAncestor(this).repaint();
+        });
+        JPanel contenidoAcento = new JPanel(new BorderLayout(0, 8));
+        contenidoAcento.setOpaque(false);
+        contenidoAcento.add(selectorAcento, BorderLayout.NORTH);
+        PanelTarjeta tarjetaAcento = new PanelTarjeta("Color de acento");
+        tarjetaAcento.getContenido().add(contenidoAcento, BorderLayout.NORTH);
+        tarjetaAcento.getContenido().add(notaAcento, BorderLayout.CENTER);
+
+        ControlSegmentado<Boolean> selectorAnimaciones = new ControlSegmentado<>(new Boolean[]{true, false},
+                new String[]{"Con animaciones", "Sin animaciones"});
+        selectorAnimaciones.setSeleccion(Animacion.activas());
+        selectorAnimaciones.alCambiar(v -> {
+            Animacion.setActivas(v);
+            preferencias.guardarBooleano(CLAVE_ANIMACIONES, v);
+        });
+        PanelTarjeta tarjetaAnimaciones = Diseno.tarjeta("Animaciones", selectorAnimaciones,
+                "Movimientos suaves al cambiar de sección, plegar la barra o elegir una opción. "
+                        + "Sin animaciones todo cambia al instante");
 
         PanelTarjeta tarjetaParada = Diseno.tarjeta("Parada de emergencia", selectorParada,
                 "Detiene todo desde cualquier pestaña, aunque la ventana no esté activa");
@@ -105,6 +134,8 @@ final class PanelOpciones extends JPanel {
 
         int fila = 0;
         agregar(raiz, tarjetaTema, fila++, 0);
+        agregar(raiz, tarjetaAcento, fila++, 12);
+        agregar(raiz, tarjetaAnimaciones, fila++, 12);
         agregar(raiz, tarjetaParada, fila++, 12);
         agregar(raiz, tarjetaAfk, fila++, 12);
         agregar(raiz, tarjetaVariacion, fila++, 12);
@@ -119,14 +150,15 @@ final class PanelOpciones extends JPanel {
         add(new PanelDesplazable(raiz), BorderLayout.CENTER);
     }
 
+    static final String CLAVE_ACENTO = "acento";
+    public static final String CLAVE_ANIMACIONES = "animaciones";
+
+    private static String textoAcento(Acento a) {
+        return a + " · Botones, selección y logo. Cada color tiene su tono para el tema claro y el oscuro.";
+    }
+
     private static void agregar(JPanel panel, JComponent componente, int fila, int espacioArriba) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = fila;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(espacioArriba, 0, 0, 0);
-        panel.add(componente, c);
+        panel.add(componente, new LayoutPila.Lugar(espacioArriba, 0));
     }
 
     /**
@@ -148,8 +180,7 @@ final class PanelOpciones extends JPanel {
 
         JPanel filaSegundos = new JPanel(new BorderLayout(10, 0));
         filaSegundos.setOpaque(false);
-        filaSegundos.add(new Etiqueta("Reanudar tras no tocar nada durante",
-                Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f)), BorderLayout.CENTER);
+        filaSegundos.add(new autoclicker.ui.componentes.Nota("Reanudar tras no tocar nada durante"), BorderLayout.CENTER);
         segundos.setPreferredSize(new Dimension(150, segundos.getPreferredSize().height));
         filaSegundos.add(segundos, BorderLayout.EAST);
 
