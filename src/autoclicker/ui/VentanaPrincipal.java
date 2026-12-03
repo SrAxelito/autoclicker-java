@@ -125,8 +125,9 @@ public final class VentanaPrincipal extends JFrame {
         avisos = new Avisos(preferencias, () -> bandeja);
         programador = new Programador(preferencias, modos, this::pararTodo, avisos, this);
         ocupadosAntes = new boolean[modos.size()];
+        AjustesSistema sistema = new AjustesSistema(preferencias, avisos);
         contenido.add(new PanelOpciones(preferencias, paradaEmergencia.selector(), afk, perfiles, variacion,
-                avisos.controles(this), programador.controles()), TARJETA_OPCIONES);
+                avisos.controles(this), programador.controles(), sistema.controles()), TARJETA_OPCIONES);
 
         construirInterfaz();
         atajosDeTeclado();
@@ -146,6 +147,10 @@ public final class VentanaPrincipal extends JFrame {
             new Timer(1000, e -> actualizarBandeja()).start();
             bandeja.setAlDetenerTodo(this::pararTodo);
         }
+        // Unos segundos después de abrir, para no demorar el arranque
+        Timer actualizaciones = new Timer(5_000, e -> sistema.revisarAlAbrir());
+        actualizaciones.setRepeats(false);
+        actualizaciones.start();
         Timer horario = new Timer(15_000, e -> programador.revisar(java.time.LocalDateTime.now()));
         horario.setInitialDelay(2_000);
         horario.start();
