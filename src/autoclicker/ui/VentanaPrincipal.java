@@ -9,7 +9,9 @@ import autoclicker.servicio.ClickerService;
 import autoclicker.servicio.RutinaService;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.RegistroErrores;
+import autoclicker.ui.componentes.Animacion;
 import autoclicker.ui.componentes.BarraLateral;
+import autoclicker.ui.componentes.BotonIcono;
 import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.Logo;
 import autoclicker.ui.componentes.PanelFondo;
@@ -33,7 +35,11 @@ import java.util.List;
 @SuppressWarnings("serial")
 public final class VentanaPrincipal extends JFrame {
 
-    private static final int ANCHO_MINIMO = 760;
+    /** Lo más angosta: la barra plegada y el contenido en una columna. */
+    private static final int ANCHO_MINIMO = 640;
+    /** Por debajo de este ancho la barra se pliega sola. */
+    private static final int ANCHO_PARA_PLEGAR = 900;
+    private static final String CLAVE_PLEGADA = "barra.plegada";
     private static final String TARJETA_OPCIONES = "opciones";
     /** Lo más baja que se puede dejar la ventana: caben el encabezado, el pie y un poco de las opciones. */
     private static final int ALTO_MINIMO = 440;
@@ -52,6 +58,11 @@ public final class VentanaPrincipal extends JFrame {
     private final Programador programador;
     /** Qué estaba en marcha la última vez, para notar lo que acaba de terminar. */
     private boolean[] ocupadosAntes;
+    private final BotonIcono plegarBtn = new BotonIcono("Mostrar u ocultar la barra (Ctrl+B)");
+    private final JPanel marca = new JPanel(new BorderLayout(10, 0));
+    private final JPanel textosMarca = new JPanel(new GridLayout(2, 1, 0, 0));
+    /** Si la barra se plegó sola por ser angosta la ventana (y no porque la plegó el usuario). */
+    private boolean plegadaPorAncho;
     /** Aparece al minimizar con algo en marcha (si está activado en Opciones). */
     private MiniPanel miniPanel;
     private final CardLayout tarjetas = new CardLayout();
@@ -132,6 +143,18 @@ public final class VentanaPrincipal extends JFrame {
         construirInterfaz();
         atajosDeTeclado();
         mostrarSeccion(0);
+        if (preferencias.cargarBooleano(CLAVE_PLEGADA, false)) plegarBarra(true, false);
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) { plegarSegunAncho(); }
+        });
+        // Los puntos de "en marcha" laten (solo mientras hay algo en marcha)
+        Timer latido = new Timer(40, e -> {
+            if (modos.stream().anyMatch(ModoPanel::estaOcupado)) {
+                double fase = (System.nanoTime() / 1e9 % 1.6) / 1.6;
+                barra.setPulso(0.5 - 0.5 * Math.cos(fase * 2 * Math.PI));
+            }
+        });
+        latido.start();
 
         actualizarColoresDelTema();
         Tema.alCambiar(this::actualizarColoresDelTema);
@@ -180,7 +203,7 @@ public final class VentanaPrincipal extends JFrame {
         int ancho = Math.min(Math.max(getWidth(), ANCHO_MINIMO), pantalla.width);
         int alto = Math.min(getHeight(), pantalla.height);
         setSize(ancho, alto);
-        setMinimumSize(new Dimension(ancho, Math.min(alto, ALTO_MINIMO)));
+        setMinimumSize(new Dimension(Math.min(ANCHO_MINIMO, pantalla.width), Math.min(alto, ALTO_MINIMO)));
     }
 
     /** Guardar es un extra: si falla, la ventana se cierra igual. */
@@ -227,6 +250,9 @@ public final class VentanaPrincipal extends JFrame {
         r.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
                 .put(KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, InputEvent.CTRL_DOWN_MASK), "opciones");
         r.getActionMap().put("opciones", accion(() -> mostrarSeccion(total - 1)));
+        r.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_B, InputEvent.CTRL_DOWN_MASK), "barra");
+        r.getActionMap().put("barra", accion(this::alternarBarra));
     }
 
     private static Action accion(Runnable r) {
@@ -348,15 +374,13 @@ public final class VentanaPrincipal extends JFrame {
         // Izquierda: logo, nombre y la barra de secciones
         Etiqueta nombre = new Etiqueta("AutoClicker", Etiqueta.Rol.TEXTO, Tema.fuente(Font.BOLD, 17f));
         Etiqueta version = new Etiqueta(textoVersion(), Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 11f));
-        JPanel textos = new JPanel(new GridLayout(2, 1, 0, 0));
-        textos.setOpaque(false);
-        textos.add(nombre);
-        textos.add(version);
-        JPanel marca = new JPanel(new BorderLayout(10, 0));
+        textosMarca.setOpaque(false);
+        textosMarca.add(nombre);
+        textosMarca.add(version);
         marca.setOpaque(false);
-        marca.setBorder(new EmptyBorder(0, 6, 20, 0));
-        marca.add(logo, BorderLayout.WEST);
-        marca.add(textos, BorderLayout.CENTER);
+        marca.setBorder(new EmptyBorder(0, 2, 20, 0));
+        plegarBtn.addActionListener(e -> alternarBarra());
+        armarMarca(false);
 
         JPanel lateral = new PanelLateral();
         lateral.setLayout(new BorderLayout());
@@ -382,6 +406,62 @@ public final class VentanaPrincipal extends JFrame {
         raiz.add(principal, BorderLayout.CENTER);
 
         setContentPane(raiz);
+    }
+
+    /** Desplegada: logo, nombre y el botón; plegada: solo el botón, donde estaba el logo. */
+    private void armarMarca(boolean plegada) {
+        marca.removeAll();
+        if (plegada) {
+            JPanel centro = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 3));
+            centro.setOpaque(false);
+            centro.add(plegarBtn);
+            // Mismo alto que con el logo y el nombre, para que las secciones no salten al plegar
+            int alto = Math.max(textosMarca.getPreferredSize().height, logo.getPreferredSize().height);
+            centro.setPreferredSize(new Dimension(30, alto));
+            marca.add(centro, BorderLayout.CENTER);
+        } else {
+            marca.add(logo, BorderLayout.WEST);
+            marca.add(textosMarca, BorderLayout.CENTER);
+            JPanel esquina = new JPanel(new BorderLayout());
+            esquina.setOpaque(false);
+            esquina.add(plegarBtn, BorderLayout.NORTH);
+            marca.add(esquina, BorderLayout.EAST);
+        }
+        marca.revalidate();
+        marca.repaint();
+    }
+
+    /** El usuario pliega o despliega la barra (botón o Ctrl+B): se recuerda. */
+    private void alternarBarra() {
+        plegadaPorAncho = false;
+        plegarBarra(!barra.estaPlegada(), true);
+        preferencias.guardarBooleano(CLAVE_PLEGADA, barra.estaPlegada());
+    }
+
+    private void plegarBarra(boolean plegar, boolean animar) {
+        if (plegar) armarMarca(true);
+        barra.setPlegada(plegar, animar);
+        // Al desplegar, el nombre vuelve cuando ya hay espacio para él
+        if (!plegar) {
+            Timer volver = new Timer(animar && Animacion.activas() ? Animacion.LENTA : 0, e -> {
+                if (!barra.estaPlegada()) armarMarca(false);
+            });
+            volver.setRepeats(false);
+            volver.start();
+        }
+    }
+
+    /** Con la ventana angosta la barra se pliega sola, y se despliega al volver a ensancharla. */
+    private void plegarSegunAncho() {
+        int ancho = getContentPane().getWidth();
+        if (ancho <= 0) return;
+        if (ancho < ANCHO_PARA_PLEGAR && !barra.estaPlegada()) {
+            plegadaPorAncho = true;
+            plegarBarra(true, true);
+        } else if (ancho >= ANCHO_PARA_PLEGAR + 40 && plegadaPorAncho && barra.estaPlegada()) {
+            plegadaPorAncho = false;
+            plegarBarra(false, true);
+        }
     }
 
     private static String textoVersion() {
