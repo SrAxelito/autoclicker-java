@@ -411,4 +411,25 @@ class PreferenciasRepositoryTest {
         repositorio.guardarUnidad("clics.unidadIntervalo", "MIN");
         assertEquals(Optional.of("MIN"), repositorio.cargarUnidad("clics.unidadIntervalo"));
     }
+
+    @Test
+    void elLimiteDeTiempoSeGuardaEnAutoclickerYAutoteclado() {
+        ConfiguracionClics clics = PREDETERMINADA.conLimite(45);
+        ConfiguracionTecleo tecleo = new ConfiguracionTecleo(PREDETERMINADA_TECLEO.tecla(), 100, 0, 3, -1, 90);
+
+        repositorio.guardarConfiguracionClics(clics);
+        repositorio.guardarConfiguracionTecleo(tecleo);
+
+        assertEquals(45, repositorio.cargarConfiguracionClics(PREDETERMINADA).limiteMinutos());
+        assertEquals(90, repositorio.cargarConfiguracionTecleo(PREDETERMINADA_TECLEO).limiteMinutos());
+    }
+
+    @Test
+    void unLimiteGuardadoFueraDeRangoSeTomaComoSinLimite() {
+        nodo.putInt("clics.limiteMinutos", 99_999);
+        nodo.putInt("clics.intervaloMs", 250);
+        ConfiguracionClics cargada = repositorio.cargarConfiguracionClics(PREDETERMINADA);
+        assertEquals(0, cargada.limiteMinutos());
+        assertEquals(250, cargada.intervaloMs());
+    }
 }

@@ -45,6 +45,7 @@ public class TecleadorService {
     private final AtomicBoolean corriendo = new AtomicBoolean(false);
     private final AtomicBoolean pausado = new AtomicBoolean(false);
     private final AtomicInteger pulsaciones = new AtomicInteger();
+    private final Cronometro cronometro = new Cronometro();
     private volatile EstadoListener listener = EstadoListener.NINGUNO;
     private Thread hilo;
 
@@ -79,6 +80,14 @@ public class TecleadorService {
      * true desde que se inicia una sesión hasta que termina o se pide detenerla.
      * Es la fuente de verdad para la interfaz: se puede leer desde cualquier hilo.
      */
+    /**
+     * Milisegundos que lleva la sesión actual (o que duró la última) desde que
+     * terminó la cuenta regresiva; -1 mientras dura la cuenta. Se puede leer desde cualquier hilo.
+     */
+    public long milisegundosEnMarcha() {
+        return cronometro.milisegundos(System.nanoTime());
+    }
+
     public boolean estaCorriendo() {
         return corriendo.get();
     }
@@ -105,6 +114,7 @@ public class TecleadorService {
             if (hilo.isAlive()) return false;
         }
         pulsaciones.set(0);
+        cronometro.reiniciar();
         pausado.set(false);
         corriendo.set(true);
         hilo = new Thread(() -> ejecutar(config), "hilo-tecleo");
@@ -160,7 +170,9 @@ public class TecleadorService {
                     : () -> true;
             FiltroMonitor filtro = new FiltroMonitor(config.monitor(), ubicacion);
 
-            while (corriendo.get() && (config.esInfinito() || hechos < config.repeticiones())) {
+            cronometro.empezar(config.limiteMinutos(), System.nanoTime());
+            while (corriendo.get() && (config.esInfinito() || hechos < config.repeticiones())
+                    && !cronometro.seCumplio(System.nanoTime())) {
                 FiltroMonitor.Decision decision = filtro.evaluar(System.nanoTime());
                 if (decision.cambio() == FiltroMonitor.CambioEstado.PAUSADO) {
                     pausado.set(true);
@@ -186,13 +198,15 @@ public class TecleadorService {
 
                 siguiente += intervaloNs;
                 if (siguiente - System.nanoTime() > 0) {
-                    esperarHasta(siguiente);
+                    esperarHasta(cronometro.sinPasarDelLimite(siguiente));
                 } else {
                     siguiente = System.nanoTime();
                 }
             }
 
-            if (!config.esInfinito() && hechos >= config.repeticiones()) {
+            if (cronometro.terminoPorTiempo()) {
+                mensajeFinal = "Terminado por tiempo — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
+            } else if (!config.esInfinito() && hechos >= config.repeticiones()) {
                 mensajeFinal = "Terminado — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");
             } else {
                 mensajeFinal = "Detenido — " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones");

@@ -78,6 +78,10 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     private final BotonModerno grabarBtn = new BotonModerno("Grabar", BotonModerno.Variante.PELIGRO);
     private final BotonModerno reproducirBtn = new BotonModerno("Reproducir", BotonModerno.Variante.PRIMARIO);
     private final Timer relojGrabacion = new Timer(REFRESCO_GRABACION_MS, e -> mostrarProgresoGrabacion());
+    private final Timer relojReproduccion = new Timer(REFRESCO_GRABACION_MS, e -> mostrarProgresoReproduccion());
+    /** Repeticiones y velocidad de la reproducción en marcha, para el texto del progreso. */
+    private int repeticionesEnCurso;
+    private Velocidad velocidadEnCurso = Velocidad.NORMAL;
 
     PanelMacro(ModoGrabacion modo, AtajoService atajos, PreferenciasRepository preferencias,
                UltimaGrabacionRepository memoria) {
@@ -192,6 +196,18 @@ final class PanelMacro extends PanelModo implements EstadoListener {
                 + "  ·  " + grabadora.cantidadEventos() + " acciones", IndicadorEstado.Tono.GRABANDO);
     }
 
+    /** Con un número fijo de repeticiones: barra de progreso y cuánto falta. */
+    private void mostrarProgresoReproduccion() {
+        if (!reproductor.estaCorriendo() || repeticionesEnCurso <= 0) return;
+        long restante = reproductor.milisegundosRestantes();
+        if (restante < 0) return;
+        String sufijo = (velocidadEnCurso == Velocidad.NORMAL) ? "" : "  ·  " + velocidadEnCurso.etiqueta();
+        int actual = Math.min(reproductor.repeticionActual(), repeticionesEnCurso);
+        estado.setEstado("Reproduciendo… " + actual + " de " + repeticionesEnCurso + sufijo
+                + "  ·  faltan " + ProgresoSesion.tiempo(restante), IndicadorEstado.Tono.ACTIVO);
+        estado.setProgreso(reproductor.progreso());
+    }
+
     // ---- Reproducir ----
 
     private void alternarReproduccion() {
@@ -207,6 +223,9 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         int repeticiones = repeticionesCampo.getValor();
         Velocidad velocidad = velocidadControl.getSeleccion();
         if (!reproductor.iniciar(grabacion, repeticiones, velocidad)) return;
+        repeticionesEnCurso = repeticiones;
+        velocidadEnCurso = velocidad;
+        relojReproduccion.start();
         atajos.setTolerarModificadores(true);
         actualizarControles();
         // Se guarda aquí además de al cerrar, por si el programa no se cierra con la X.
@@ -227,6 +246,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
             // Aviso atrasado de la reproducción anterior: ya se inició otra y la
             // interfaz la está mostrando, así que este final no debe desbloquear nada.
             if (reproductor.estaCorriendo()) return;
+            relojReproduccion.stop();
             atajos.setTolerarModificadores(false);
             // Si en ese instante ya se empezó a grabar, el estado de grabación manda.
             if (!grabadora.estaGrabando()) {

@@ -1,6 +1,7 @@
 package autoclicker.ui;
 
 import autoclicker.modelo.Atajo;
+import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.ConfiguracionTecleo;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.servicio.AtajoService;
@@ -47,12 +48,16 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
             new CampoIntervalo(100, ConfiguracionTecleo.INTERVALO_MINIMO_MS);
     private final CampoNumerico esperaCampo       = new CampoNumerico(3, 0, 60, 1, "s");
     private final CampoNumerico repeticionesCampo = new CampoNumerico(0, 0, 10_000_000, 1, "veces");
+    private final CampoNumerico limiteCampo       =
+            new CampoNumerico(0, 0, ConfiguracionClics.LIMITE_MAXIMO_MINUTOS, 1, "min");
     private final SelectorMonitor selectorMonitor = new SelectorMonitor();
 
     private final BotonModerno iniciarBtn = new BotonModerno("Iniciar", BotonModerno.Variante.PRIMARIO);
     private final BotonModerno detenerBtn = new BotonModerno("Detener", BotonModerno.Variante.PELIGRO);
     private final IndicadorEstado estado = new IndicadorEstado();
     private final Timer relojProgreso = new Timer(REFRESCO_PROGRESO_MS, e -> mostrarProgreso());
+    /** Configuración de la sesión en marcha (o de la última), para calcular el progreso. */
+    private ConfiguracionTecleo sesion;
 
     PanelAutoteclado(TecleadorService servicio, AtajoService atajos, PreferenciasRepository preferencias) {
         this.servicio = servicio;
@@ -72,7 +77,9 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Intervalo entre pulsaciones", intervaloCampo, null),
                 Diseno.tarjeta("Espera inicial", esperaCampo, null)), 12);
-        opciones.agregar(Diseno.tarjeta("Repeticiones", repeticionesCampo, "0 = repetir hasta detener"), 12);
+        opciones.agregar(Diseno.dosColumnas(
+                Diseno.tarjeta("Repeticiones", repeticionesCampo, "0 = repetir hasta detener"),
+                Diseno.tarjeta("Detener después de", limiteCampo, "0 = sin límite de tiempo")), 12);
         if (selectorMonitor.hayMultiplesMonitores()) {
             opciones.agregar(Diseno.tarjeta("Monitor activo", selectorMonitor,
                     "Se pausa mientras el cursor está en otro monitor. Las teclas van a la ventana activa"), 12);
@@ -117,7 +124,8 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
                 intervaloCampo.getMilisegundos(),
                 repeticionesCampo.getValor(),
                 esperaCampo.getValor(),
-                selectorMonitor.monitorParaTrabajar());
+                selectorMonitor.monitorParaTrabajar(),
+                limiteCampo.getValor());
     }
 
     /** Configuración para persistir: conserva el último monitor elegido o cargado. */
@@ -127,7 +135,8 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
                 intervaloCampo.getMilisegundos(),
                 repeticionesCampo.getValor(),
                 esperaCampo.getValor(),
-                selectorMonitor.monitorParaGuardar());
+                selectorMonitor.monitorParaGuardar(),
+                limiteCampo.getValor());
     }
 
     /** Pone una configuración en los campos; cada campo ajusta el valor a sus propios límites. */
@@ -137,6 +146,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         intervaloCampo.setMilisegundos(config.intervaloMs(),
                 CampoIntervalo.Unidad.desde(preferencias.cargarUnidad(CLAVE_UNIDAD).orElse(null)));
         repeticionesCampo.setValor(config.repeticiones());
+        limiteCampo.setValor(config.limiteMinutos());
         esperaCampo.setValor(config.esperaSegundos());
         selectorMonitor.setMonitor(config.monitor());
     }
@@ -179,11 +189,12 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
             }
 
             if (!servicio.iniciar(configTrabajo)) return;
+            sesion = configTrabajo;
             atajos.setTolerarModificadores(true);
             relojProgreso.start();
             actualizarControles();
             preferencias.guardarConfiguracionTecleo(leerConfiguracionParaGuardar());
-        preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());
+            preferencias.guardarUnidad(CLAVE_UNIDAD, intervaloCampo.getUnidad().name());
         } catch (IllegalArgumentException | NullPointerException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Configuración inválida", JOptionPane.WARNING_MESSAGE);
@@ -212,13 +223,17 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         }
     }
 
+    /** Muestra cuántas pulsaciones lleva y cuánto falta (lee el contador y el tiempo del servicio). */
     private void mostrarProgreso() {
-        if (servicio.estaPausado()) return;
+        if (sesion == null || !servicio.estaCorriendo() || servicio.estaPausado()) return;
+        long ms = servicio.milisegundosEnMarcha();
+        if (ms < 0) return;   // cuenta regresiva: se ve el mensaje del servicio
         int hechos = servicio.pulsacionesHechas();
-        if (hechos > 0 && servicio.estaCorriendo()) {
-            estado.setEstado("Pulsando... " + hechos + (hechos == 1 ? " pulsación" : " pulsaciones"),
-                    IndicadorEstado.Tono.ACTIVO);
-        }
+        ProgresoSesion p = ProgresoSesion.calcular(hechos, sesion.repeticiones(), sesion.intervaloMs(), ms,
+                sesion.limiteMinutos());
+        String unidad = (sesion.repeticiones() == 0 && hechos == 1) ? "pulsación" : "pulsaciones";
+        estado.setEstado(p.texto("Pulsando...", hechos, sesion.repeticiones(), unidad, ms), IndicadorEstado.Tono.ACTIVO);
+        estado.setProgreso(p.fraccion());
     }
 
     // ---- EstadoListener (llegan desde el hilo de tecleo) ----
@@ -247,6 +262,7 @@ final class PanelAutoteclado extends PanelModo implements EstadoListener {
         intervaloCampo.setEnabled(libre);
         esperaCampo.setEnabled(libre);
         repeticionesCampo.setEnabled(libre);
+        limiteCampo.setEnabled(libre);
         selectorMonitor.setEnabled(libre);
         atajo.setEnabled(libre);
         avisarCambioDeOcupado();
