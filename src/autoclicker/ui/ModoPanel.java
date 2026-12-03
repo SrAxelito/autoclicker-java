@@ -20,6 +20,14 @@ interface ModoPanel {
     /** true si está grabando, reproduciendo o clicando (no se puede cambiar de pestaña). */
     boolean estaOcupado();
 
+    /** true si está grabando (para mostrarlo distinto, por ejemplo en la bandeja). */
+    default boolean estaGrabando() {
+        return false;
+    }
+
+    /** Lo que dice ahora su barra de estado, por ejemplo "Clicando... 23 clics". */
+    String textoEstado();
+
     /** Avisa a la ventana cada vez que cambia estaOcupado(). */
     void setAlCambiarOcupado(Runnable accion);
 

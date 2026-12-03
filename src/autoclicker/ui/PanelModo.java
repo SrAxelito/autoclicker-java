@@ -1,5 +1,6 @@
 package autoclicker.ui;
 
+import autoclicker.ui.componentes.IndicadorEstado;
 import autoclicker.ui.componentes.PanelDesplazable;
 
 import javax.swing.JComponent;
@@ -23,6 +24,8 @@ abstract class PanelModo extends JPanel implements ModoPanel {
     private final JPanel zonaOpciones = zona();
     private final JPanel zonaPie = zona();
     private Runnable alCambiarOcupado = () -> { };
+    /** Barra de estado de la pestaña; cada pestaña la coloca en su pie. */
+    protected final IndicadorEstado estado = new IndicadorEstado();
 
     protected PanelModo() {
         super(new BorderLayout());
@@ -50,6 +53,11 @@ abstract class PanelModo extends JPanel implements ModoPanel {
     @Override
     public final JComponent vista() {
         return this;
+    }
+
+    @Override
+    public final String textoEstado() {
+        return estado.getTexto();
     }
 
     @Override

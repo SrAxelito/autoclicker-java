@@ -74,7 +74,6 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     private final ControlSegmentado<Velocidad> velocidadControl = new ControlSegmentado<>(
             Velocidad.values(),
             Arrays.stream(Velocidad.values()).map(Velocidad::etiqueta).toArray(String[]::new));
-    private final IndicadorEstado estado = new IndicadorEstado();
     private final BotonModerno grabarBtn = new BotonModerno("Grabar", BotonModerno.Variante.PELIGRO);
     private final BotonModerno reproducirBtn = new BotonModerno("Reproducir", BotonModerno.Variante.PRIMARIO);
     private final Timer relojGrabacion = new Timer(REFRESCO_GRABACION_MS, e -> mostrarProgresoGrabacion());
@@ -146,6 +145,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     @Override public List<String> clavesAtajo() { return List.of(atajoGrabar.clave(), atajoReproducir.clave()); }
     /** Los servicios son la única fuente de verdad: aquí no se guarda una copia del estado. */
     @Override public boolean estaOcupado() { return grabadora.estaGrabando() || reproductor.estaCorriendo(); }
+    @Override public boolean estaGrabando() { return grabadora.estaGrabando(); }
 
     @Override
     public void detenerTodo() {
