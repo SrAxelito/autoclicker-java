@@ -1,5 +1,6 @@
 package autoclicker.modelo;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -111,5 +112,36 @@ class ConfiguracionClicsTest {
         assertDoesNotThrow(() -> base.conLimite(ConfiguracionClics.LIMITE_MAXIMO_MINUTOS));
         assertThrows(IllegalArgumentException.class, () -> base.conLimite(-1));
         assertThrows(IllegalArgumentException.class, () -> base.conLimite(ConfiguracionClics.LIMITE_MAXIMO_MINUTOS + 1));
+    }
+
+    @Test
+    void conVariosPuntosCadaClicVaAlSiguienteYLuegoVuelveAlPrimero() {
+        Posicion a = new Posicion(1, 1), b = new Posicion(2, 2), c = new Posicion(3, 3);
+        ConfiguracionClics config = new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false)
+                .conPuntos(List.of(a, b, c));
+
+        assertEquals(a, config.puntoDelClic(0));
+        assertEquals(b, config.puntoDelClic(1));
+        assertEquals(c, config.puntoDelClic(2));
+        assertEquals(a, config.puntoDelClic(3));
+        assertEquals(a, config.posicion(), "el primero es el de mantener presionado");
+        assertTrue(config.usaPosicionFija());
+    }
+
+    @Test
+    void sinPuntosNoHayPuntoDelClic() {
+        ConfiguracionClics config = new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false);
+        assertEquals(null, config.puntoDelClic(5));
+        assertEquals(List.of(), config.puntos());
+    }
+
+    @Test
+    void comoMuchoVeintePuntos() {
+        List<Posicion> veinte = java.util.stream.IntStream.range(0, 20).mapToObj(i -> new Posicion(i, i)).toList();
+        ConfiguracionClics base = new ConfiguracionClics(100, 0, 0, BotonMouse.IZQUIERDO, false);
+        assertDoesNotThrow(() -> base.conPuntos(veinte));
+        List<Posicion> veintiuno = new java.util.ArrayList<>(veinte);
+        veintiuno.add(new Posicion(99, 99));
+        assertThrows(IllegalArgumentException.class, () -> base.conPuntos(veintiuno));
     }
 }

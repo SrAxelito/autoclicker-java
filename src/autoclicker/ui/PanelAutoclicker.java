@@ -68,6 +68,8 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
         });
         mostrarConfiguracion(preferencias.cargarConfiguracionClics(leerConfiguracionParaGuardar()));
         selectorPosicion.setAlCambiar(this::actualizarControles);
+        selectorPosicion.setAlCambiarPuntos(
+                () -> preferencias.guardarUltimosPuntos(selectorPosicion.getPuntosElegidos()));
 
         Diseno.Pila opciones = pilaDeOpciones();
         opciones.agregar(Diseno.dosColumnas(
@@ -80,7 +82,7 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
                 Diseno.tarjeta("Repeticiones", clicsCampo, "0 = repetir hasta detener"),
                 Diseno.tarjeta("Detener después de", limiteCampo, "0 = sin límite de tiempo")), 12);
         opciones.agregar(Diseno.tarjeta("Posición del clic", selectorPosicion,
-                "Con un punto fijo el cursor se lleva a ese punto antes de cada clic"), 12);
+                "Con varios puntos, cada clic va al siguiente: 1 → 2 → 3 → 1…"), 12);
         if (selectorMonitor.hayMultiplesMonitores()) {
             opciones.agregar(Diseno.tarjeta("Monitor activo", selectorMonitor,
                     "En los demás monitores los clics se pausan (no aplica con punto fijo)"), 12);
@@ -131,7 +133,7 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
                 botonControl.getSeleccion(),
                 tipoControl.getSeleccion() == TipoClic.DOBLE,
                 selectorMonitor.monitorParaTrabajar(),
-                selectorPosicion.getPosicion(),
+                selectorPosicion.getPuntos(),
                 tipoControl.getSeleccion() == TipoClic.MANTENER,
                 limiteCampo.getValor());
     }
@@ -145,7 +147,7 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
                 botonControl.getSeleccion(),
                 tipoControl.getSeleccion() == TipoClic.DOBLE,
                 selectorMonitor.monitorParaGuardar(),
-                selectorPosicion.getPosicion(),
+                selectorPosicion.getPuntos(),
                 tipoControl.getSeleccion() == TipoClic.MANTENER,
                 limiteCampo.getValor());
     }
@@ -161,7 +163,7 @@ final class PanelAutoclicker extends PanelModo implements EstadoListener {
         tipoControl.setSeleccion(config.mantener() ? TipoClic.MANTENER
                 : config.dobleClic() ? TipoClic.DOBLE : TipoClic.SIMPLE);
         selectorMonitor.setMonitor(config.monitor());
-        selectorPosicion.setPosicion(config.posicion(), preferencias.cargarUltimaPosicion().orElse(null));
+        selectorPosicion.setPuntos(config.puntos(), preferencias.cargarUltimosPuntos(List.of()));
     }
 
     // ---- Acciones ----

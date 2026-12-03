@@ -1,5 +1,6 @@
 package autoclicker.persistencia;
 
+import java.util.List;
 import autoclicker.modelo.Atajo;
 import autoclicker.modelo.BotonMouse;
 import autoclicker.modelo.ConfiguracionClics;
@@ -431,5 +432,42 @@ class PreferenciasRepositoryTest {
         ConfiguracionClics cargada = repositorio.cargarConfiguracionClics(PREDETERMINADA);
         assertEquals(0, cargada.limiteMinutos());
         assertEquals(250, cargada.intervaloMs());
+    }
+
+    @Test
+    void variosPuntosFijosSeGuardanEnOrden() {
+        List<Posicion> puntos = List.of(new Posicion(-1920, 540), new Posicion(10, 20), new Posicion(300, 400));
+        ConfiguracionClics guardada = PREDETERMINADA.conPuntos(puntos);
+
+        repositorio.guardarConfiguracionClics(guardada);
+
+        assertEquals(guardada, repositorio.cargarConfiguracionClics(PREDETERMINADA));
+        assertEquals(puntos, repositorio.cargarUltimosPuntos(List.of()));
+        assertEquals("-1920", nodo.get("clics.posicionX", null), "el primero, para versiones anteriores");
+    }
+
+    @Test
+    void unPuntoGuardadoConUnaVersionAnteriorSeSigueLeyendo() {
+        nodo.putBoolean("clics.posicionFija", true);
+        nodo.putInt("clics.posicionX", 150);
+        nodo.putInt("clics.posicionY", 300);
+
+        assertEquals(List.of(new Posicion(150, 300)),
+                repositorio.cargarConfiguracionClics(PREDETERMINADA).puntos());
+    }
+
+    @Test
+    void sinPuntosNoQuedaNingunoRecordado() {
+        repositorio.guardarUltimosPuntos(List.of(new Posicion(1, 2)));
+        repositorio.guardarUltimosPuntos(List.of());
+        assertEquals(List.of(), repositorio.cargarUltimosPuntos(List.of()));
+    }
+
+    @Test
+    void unaListaDePuntosMalEscritaSeIgnora() {
+        assertEquals(List.of(), PreferenciasRepository.leerPuntos("1,2;tres,4"));
+        assertEquals(List.of(), PreferenciasRepository.leerPuntos("1,2,3"));
+        assertEquals(List.of(new Posicion(1, 2), new Posicion(-3, 4)), PreferenciasRepository.leerPuntos("1,2; -3,4;"));
+        assertEquals("1,2;-3,4", PreferenciasRepository.escribirPuntos(List.of(new Posicion(1, 2), new Posicion(-3, 4))));
     }
 }

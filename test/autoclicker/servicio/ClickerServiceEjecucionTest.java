@@ -130,4 +130,25 @@ class ClickerServiceEjecucionTest {
         fin.esperar();
         assertFalse(controles.hayAlgoPresionado());
     }
+
+    @Test
+    void conVariosPuntosLosClicsRotanEntreEllos() throws Exception {
+        servicio(() -> true).iniciar(config(5, false).conPuntos(List.of(
+                new Posicion(10, 10), new Posicion(20, 20), new Posicion(30, 30))));
+        fin.esperar();
+
+        List<String> movimientos = controles.acciones().stream().filter(a -> a.startsWith("mover")).toList();
+        assertEquals(List.of("mover 10,10", "mover 20,20", "mover 30,30", "mover 10,10", "mover 20,20"), movimientos);
+    }
+
+    @Test
+    void conDobleClicLosDosClicsVanAlMismoPunto() throws Exception {
+        servicio(() -> true).iniciar(config(2, true).conPuntos(List.of(new Posicion(1, 1), new Posicion(2, 2))));
+        fin.esperar();
+
+        assertEquals(List.of(
+                "mover 1,1", "presionar " + IZQUIERDO, "soltar " + IZQUIERDO, "presionar " + IZQUIERDO, "soltar " + IZQUIERDO,
+                "mover 2,2", "presionar " + IZQUIERDO, "soltar " + IZQUIERDO, "presionar " + IZQUIERDO, "soltar " + IZQUIERDO),
+                controles.acciones());
+    }
 }
