@@ -1,11 +1,14 @@
 package autoclicker.ui;
 
+import autoclicker.modelo.Atajo;
+import autoclicker.modelo.EdicionGrabacion;
 import autoclicker.modelo.Grabacion;
 import autoclicker.modelo.Velocidad;
 import autoclicker.persistencia.GrabacionRepository;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.persistencia.UltimaGrabacionRepository;
 import autoclicker.servicio.AtajoService;
+import autoclicker.servicio.ConversorTeclas;
 import autoclicker.servicio.EstadoListener;
 import autoclicker.servicio.GrabadoraService;
 import autoclicker.servicio.ReproductorService;
@@ -60,6 +63,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
     private final UltimaGrabacionRepository memoria;
     private final BotonModerno cargarBtn = new BotonModerno("Cargar", BotonModerno.Variante.SECUNDARIO);
     private final BotonModerno guardarBtn = new BotonModerno("Guardar", BotonModerno.Variante.SECUNDARIO);
+    private final BotonModerno editarBtn = new BotonModerno("Editar…", BotonModerno.Variante.SECUNDARIO);
 
     private Grabacion grabacion = Grabacion.VACIA;
     /** De qué archivo se cargó la grabación actual (null si se grabó) y cuándo. */
@@ -117,8 +121,14 @@ final class PanelMacro extends PanelModo implements EstadoListener {
 
         Diseno.Pila opciones = pilaDeOpciones();
         opciones.agregar(Diseno.tarjeta("Grabación", textosGrabacion, modo.descripcion()), 0);
-        opciones.agregar(Diseno.tarjeta("Archivo", Diseno.dosColumnas(cargarBtn, guardarBtn),
-                "Guarda la grabación actual o carga una desde disco"), 12);
+        JPanel archivo = new JPanel(new java.awt.GridLayout(1, 3, 8, 0));
+        archivo.setOpaque(false);
+        archivo.add(cargarBtn);
+        archivo.add(guardarBtn);
+        archivo.add(editarBtn);
+        editarBtn.addActionListener(e -> editar());
+        opciones.agregar(Diseno.tarjeta("Archivo", archivo,
+                "Carga, guarda o edita la grabación (quitar trozos, acortar pausas…)"), 12);
         opciones.agregar(Diseno.dosColumnas(
                 Diseno.tarjeta("Repeticiones", repeticionesCampo, "0 = repetir hasta detener"),
                 Diseno.tarjeta("Velocidad", velocidadControl, "Cambia solo las esperas")), 12);
@@ -176,6 +186,10 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         if (grabadora.estaGrabando()) {
             relojGrabacion.stop();
             Grabacion nueva = grabadora.detener(desdeLaVentana);
+            // Detenida con el atajo: la tecla del atajo (y sus modificadores) no forman parte de lo grabado
+            if (!desdeLaVentana && grabadora.tipo().incluyeTeclado()) {
+                nueva = EdicionGrabacion.sinTeclasAlFinal(nueva, teclasDe(atajoGrabar.atajo()), 1_500);
+            }
             if (nueva.estaVacia()) {
                 // Se conserva la grabación anterior: grabar "nada" no debe borrarla
                 estado.setEstado("No se grabó ninguna acción", IndicadorEstado.Tono.INACTIVO);
@@ -189,6 +203,31 @@ final class PanelMacro extends PanelModo implements EstadoListener {
             mostrarProgresoGrabacion();
         }
         actualizarControles();
+    }
+
+    /** Los códigos de KeyEvent de un atajo de teclado: la tecla y sus modificadores. */
+    static java.util.Set<Integer> teclasDe(Atajo atajo) {
+        java.util.Set<Integer> codigos = new java.util.HashSet<>();
+        if (atajo.tipo() != Atajo.Tipo.TECLA) return codigos;
+        int tecla = ConversorTeclas.aCodigoJava(atajo.codigo());
+        if (tecla != java.awt.event.KeyEvent.VK_UNDEFINED) codigos.add(tecla);
+        if ((atajo.modificadores() & Atajo.CTRL) != 0) codigos.add(java.awt.event.KeyEvent.VK_CONTROL);
+        if ((atajo.modificadores() & Atajo.SHIFT) != 0) codigos.add(java.awt.event.KeyEvent.VK_SHIFT);
+        if ((atajo.modificadores() & Atajo.ALT) != 0) codigos.add(java.awt.event.KeyEvent.VK_ALT);
+        if ((atajo.modificadores() & Atajo.META) != 0) {
+            codigos.add(java.awt.event.KeyEvent.VK_WINDOWS);
+            codigos.add(java.awt.event.KeyEvent.VK_META);
+        }
+        return codigos;
+    }
+
+    private void editar() {
+        if (grabacion.estaVacia() || grabadora.estaGrabando() || reproductor.estaCorriendo()) return;
+        EditorGrabacion.editar(this, titulo, grabacion).ifPresent(editada -> {
+            usarGrabacion(editada, archivoDeOrigen, fechaGrabacion);
+            estado.setEstado("Grabación editada", IndicadorEstado.Tono.INACTIVO);
+            actualizarControles();
+        });
     }
 
     private void mostrarProgresoGrabacion() {
@@ -279,6 +318,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         atajoReproducir.setEnabled(libre);
         cargarBtn.setEnabled(libre);
         guardarBtn.setEnabled(libre && !grabacion.estaVacia());
+        editarBtn.setEnabled(libre && !grabacion.estaVacia());
         avisarCambioDeOcupado();
     }
 
@@ -397,7 +437,7 @@ final class PanelMacro extends PanelModo implements EstadoListener {
         }
         recordarCarpeta(archivo);
         try {
-            GrabacionRepository.guardar(archivo, grabacion);
+            GrabacionRepository.guardar(archivo, grabacion, grabadora.tipo());
             estado.setEstado("Grabación guardada (" + archivo.getName() + ")", IndicadorEstado.Tono.INACTIVO);
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this,

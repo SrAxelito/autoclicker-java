@@ -1,5 +1,6 @@
 package autoclicker.servicio;
 
+import autoclicker.modelo.EdicionGrabacion;
 import autoclicker.modelo.EventoMacro;
 import autoclicker.modelo.EventoMacro.*;
 import autoclicker.modelo.Grabacion;
@@ -189,32 +190,7 @@ public class GrabadoraService implements EntradaListener {
      * con el que se detuvo). Así la reproducción nunca deja teclas pegadas.
      */
     static void equilibrar(List<EventoMacro> lista, long fin) {
-        Map<Integer, Integer> teclas = new HashMap<>();
-        Map<Integer, Integer> botones = new HashMap<>();
-        int x = 0;
-        int y = 0;
-
-        Iterator<EventoMacro> it = lista.iterator();
-        while (it.hasNext()) {
-            EventoMacro e = it.next();
-            switch (e) {
-                case MovimientoMouse m -> { x = m.x(); y = m.y(); }
-                case PresionTecla t -> teclas.merge(t.codigoTecla(), 1, Integer::sum);
-                case SueltaTecla t -> { if (!quitarUno(teclas, t.codigoTecla())) it.remove(); }
-                case PresionBoton b -> { botones.merge(b.boton(), 1, Integer::sum); x = b.x(); y = b.y(); }
-                case SueltaBoton b -> { if (!quitarUno(botones, b.boton())) it.remove(); }
-                case RuedaMouse r -> { }
-            }
-        }
-        for (int codigo : teclas.keySet()) lista.add(new SueltaTecla(fin, codigo));
-        for (int boton : botones.keySet()) lista.add(new SueltaBoton(fin, boton, x, y));
-    }
-
-    private static boolean quitarUno(Map<Integer, Integer> presionados, int codigo) {
-        Integer n = presionados.get(codigo);
-        if (n == null) return false;
-        if (n == 1) presionados.remove(codigo); else presionados.put(codigo, n - 1);
-        return true;
+        EdicionGrabacion.equilibrar(lista, fin);
     }
 
     // ---- Utilidades ----
