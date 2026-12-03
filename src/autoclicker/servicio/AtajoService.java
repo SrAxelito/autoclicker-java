@@ -9,6 +9,7 @@ import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyListener;
 import com.github.kwhat.jnativehook.mouse.NativeMouseEvent;
 import com.github.kwhat.jnativehook.mouse.NativeMouseListener;
+import com.github.kwhat.jnativehook.mouse.NativeMouseMotionListener;
 import com.github.kwhat.jnativehook.mouse.NativeMouseWheelEvent;
 import com.github.kwhat.jnativehook.mouse.NativeMouseWheelListener;
 
@@ -37,7 +38,8 @@ import java.util.logging.Logger;
  * Todos los eventos se atienden en el hilo de Swing, pero cada uno conserva
  * el instante en que llegó del sistema (ver {@link DespachoConHora}).
  */
-public class AtajoService implements NativeKeyListener, NativeMouseListener, NativeMouseWheelListener {
+public class AtajoService implements NativeKeyListener, NativeMouseListener, NativeMouseWheelListener,
+        NativeMouseMotionListener {
 
     public static final Atajo F6  = tecla(NativeKeyEvent.VC_F6);
     public static final Atajo F7  = tecla(NativeKeyEvent.VC_F7);
@@ -112,6 +114,7 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
             GlobalScreen.addNativeKeyListener(this);
             GlobalScreen.addNativeMouseListener(this);
             GlobalScreen.addNativeMouseWheelListener(this);
+            GlobalScreen.addNativeMouseMotionListener(this);
             disponible = true;
             fallo = null;
         } catch (NativeHookException e) {
@@ -131,6 +134,7 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
             GlobalScreen.removeNativeKeyListener(this);
             GlobalScreen.removeNativeMouseListener(this);
             GlobalScreen.removeNativeMouseWheelListener(this);
+            GlobalScreen.removeNativeMouseMotionListener(this);
             GlobalScreen.unregisterNativeHook();
         } catch (NativeHookException ignored) {
         }
@@ -330,6 +334,20 @@ public class AtajoService implements NativeKeyListener, NativeMouseListener, Nat
         if (botonesDeAtajo.remove(e.getButton())) return;
         long instante = instante();
         oyentes.forEach(o -> o.botonSoltado(e, instante));
+    }
+
+    // ---- Movimiento del mouse (para saber si el usuario está usando el PC) ----
+
+    @Override
+    public void nativeMouseMoved(NativeMouseEvent e) {
+        if (oyentes.isEmpty()) return;
+        long instante = instante();
+        oyentes.forEach(o -> o.mouseMovido(e.getX(), e.getY(), instante));
+    }
+
+    @Override
+    public void nativeMouseDragged(NativeMouseEvent e) {
+        nativeMouseMoved(e);
     }
 
     @Override

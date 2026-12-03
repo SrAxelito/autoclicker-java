@@ -99,6 +99,40 @@ public class PreferenciasRepository {
         return prefs.getBoolean(MINIMIZAR_A_BANDEJA, true);
     }
 
+    // ---- Modo AFK ----
+
+    /** Si se pausa al usar el mouse o el teclado (desactivado por defecto). */
+    public boolean cargarPausaAlVolver() {
+        return prefs.getBoolean("afk.pausaAlVolver", false);
+    }
+
+    /** Segundos sin tocar nada antes de reanudar (5 por defecto, entre 1 y 600). */
+    public int cargarSegundosParaReanudar() {
+        int s = prefs.getInt("afk.segundosParaReanudar", 5);
+        return (s >= 1 && s <= 600) ? s : 5;
+    }
+
+    public void guardarPausaAlVolver(boolean activa, int segundos) {
+        prefs.putBoolean("afk.pausaAlVolver", activa);
+        prefs.putInt("afk.segundosParaReanudar", segundos);
+        guardar();
+    }
+
+    /** Texto del título de la ventana del juego; vacío si no se usa. */
+    public Optional<String> cargarVentanaJuego() {
+        String t = prefs.get("afk.ventanaJuego", null);
+        return (t == null || t.isBlank()) ? Optional.empty() : Optional.of(t);
+    }
+
+    public void guardarVentanaJuego(String texto) {
+        if (texto == null || texto.isBlank()) {
+            prefs.remove("afk.ventanaJuego");
+        } else {
+            prefs.put("afk.ventanaJuego", texto.trim());
+        }
+        guardar();
+    }
+
     /** Unidad en la que se escribió un intervalo (ms, s, min), guardada con esa clave. */
     public Optional<String> cargarUnidad(String clave) {
         return Optional.ofNullable(prefs.get(clave, null));

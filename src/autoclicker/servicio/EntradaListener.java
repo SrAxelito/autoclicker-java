@@ -18,4 +18,6 @@ public interface EntradaListener {
     default void botonPresionado(NativeMouseEvent e, long instanteNs) { }
     default void botonSoltado(NativeMouseEvent e, long instanteNs) { }
     default void ruedaMovida(NativeMouseWheelEvent e, long instanteNs) { }
+    /** El cursor se movió (o se arrastró) a esa posición. */
+    default void mouseMovido(int x, int y, long instanteNs) { }
 }

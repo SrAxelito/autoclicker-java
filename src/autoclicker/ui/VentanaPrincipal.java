@@ -42,6 +42,8 @@ public final class VentanaPrincipal extends JFrame {
     private final JPanel contenido = new JPanel(tarjetas);
     private final BotonEngranaje opcionesBtn = new BotonEngranaje();
     private final JLabel logo = new JLabel();
+    /** Pausas del modo AFK (pausar al volver, solo con el juego al frente). */
+    private final AjustesAfk afk;
     /** Atajo que detiene todo, esté visible la pestaña que esté. */
     private final AtajoConfigurable paradaEmergencia;
     /** null si el sistema no tiene bandeja. */
@@ -60,6 +62,10 @@ public final class VentanaPrincipal extends JFrame {
         // Antes que las pestañas, para que ninguna pueda tomar su misma tecla
         this.paradaEmergencia = new AtajoConfigurable(CLAVE_PARADA, AtajoService.CTRL_ALT_S,
                 this::pararTodo, atajos, preferencias, true);
+
+        this.afk = new AjustesAfk(atajos, preferencias);
+        clicker.setCondiciones(afk.condiciones());
+        tecleador.setCondiciones(afk.condiciones());
 
         List<ModoPanel> pestanasDeModos = new ArrayList<>();
         pestanasDeModos.add(new PanelAutoclicker(clicker, atajos, preferencias));
@@ -182,7 +188,7 @@ public final class VentanaPrincipal extends JFrame {
 
     private void abrirOpciones() {
         if (atajos.estaCapturando()) atajos.cancelarCaptura();
-        new DialogoOpciones(this, preferencias, paradaEmergencia.selector()).setVisible(true);
+        new DialogoOpciones(this, preferencias, paradaEmergencia.selector(), afk).setVisible(true);
     }
 
     /** Muestra la ventana al frente (también si estaba en la bandeja). La usa una segunda instancia. */

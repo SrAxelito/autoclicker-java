@@ -9,6 +9,7 @@ cd /d "%~dp0"
 set VERSION=%~1
 if "%VERSION%"=="" set /p VERSION=<VERSION
 set JNH=jnativehook-2.2.2.jar
+set JNA=jna-5.18.1.jar
 set NOMBRE=AutoClicker-%VERSION%
 
 echo Limpiando versiones anteriores...
@@ -17,17 +18,18 @@ if exist dist rmdir /s /q dist
 mkdir build\clases build\app build\portable dist
 
 echo Compilando...
-javac --release 21 -encoding UTF-8 -cp lib\%JNH% -d build\clases -sourcepath src src\autoclicker\Main.java || goto error
+javac --release 21 -encoding UTF-8 -cp "lib\%JNH%;lib\%JNA%" -d build\clases -sourcepath src src\autoclicker\Main.java || goto error
 
 rem JNativeHook (LGPL) va como archivo aparte, sin mezclarlo con el codigo de
 rem AutoClicker, para que cualquiera pueda reemplazarlo. Class-Path le dice a
 rem Java que lo busque junto a AutoClicker.jar.
 echo Armando AutoClicker.jar...
 > build\MANIFEST.MF echo Main-Class: autoclicker.Main
->> build\MANIFEST.MF echo Class-Path: %JNH%
+>> build\MANIFEST.MF echo Class-Path: %JNH% %JNA%
 >> build\MANIFEST.MF echo Implementation-Version: %VERSION%
 jar cfm build\app\AutoClicker.jar build\MANIFEST.MF -C build\clases . || goto error
 copy /y lib\%JNH% build\app\ >nul || goto error
+copy /y lib\%JNA% build\app\ >nul || goto error
 copy /y LICENSE build\app\ >nul || goto error
 xcopy /e /i /q licencias build\app\licencias >nul || goto error
 
@@ -39,7 +41,7 @@ echo Generando la aplicacion para Windows (incluye Java)...
 jpackage --type app-image --input build\app --main-jar AutoClicker.jar --main-class autoclicker.Main ^
     --name AutoClicker --app-version %VERSION% --vendor "AutoClicker Java" ^
     --description "Autoclicker y grabador de acciones" --icon recursos\icono.ico ^
-    --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata" ^
+    --add-modules "java.desktop,java.prefs,java.logging,jdk.localedata,jdk.unsupported" ^
     --java-options "-XX:+UseSerialGC -Xmx128m" ^
     --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=en,es" ^
     --dest build\salida || goto error

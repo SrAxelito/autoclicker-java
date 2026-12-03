@@ -2,7 +2,8 @@
 setlocal
 rem Compila el programa y sus pruebas, y ejecuta las pruebas con JUnit 5.
 rem Uso: probar.bat  (o doble clic)
-set JNH=lib\jnativehook-2.2.2.jar
+rem Librerias del programa (separadas con ";")
+set JNH=lib\jnativehook-2.2.2.jar;lib\jna-5.18.1.jar
 set JUNIT_VERSION=1.11.4
 set JUNIT=lib\pruebas\junit-platform-console-standalone-%JUNIT_VERSION%.jar
 set JUNIT_URL=https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/%JUNIT_VERSION%/junit-platform-console-standalone-%JUNIT_VERSION%.jar
@@ -18,7 +19,7 @@ move /y "%JUNIT%.descarga" "%JUNIT%" >nul || goto error
 echo Compilando el programa...
 if exist build\pruebas rmdir /s /q build\pruebas
 mkdir build\pruebas\app build\pruebas\tests
-javac -Xlint:all -Werror --release 21 -encoding UTF-8 -cp %JNH% -d build\pruebas\app -sourcepath src src\autoclicker\Main.java || goto error
+javac -Xlint:all -Werror --release 21 -encoding UTF-8 -cp "%JNH%" -d build\pruebas\app -sourcepath src src\autoclicker\Main.java || goto error
 
 rem Si agregas pruebas en un paquete nuevo, anade aqui su carpeta.
 echo Compilando las pruebas...

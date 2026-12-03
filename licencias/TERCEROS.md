@@ -46,3 +46,14 @@ portable no incluye Java.
 Las pruebas usan JUnit 5, bajo la Eclipse Public License 2.0. No forma parte
 de AutoClicker ni se distribuye con él: `probar.bat` y `probar.sh` lo
 descargan al ejecutar las pruebas.
+## JNA (Java Native Access) 5.18.1
+
+- **Qué hace:** permite leer qué ventana está al frente en Windows, para la
+  opción "Solo con la ventana del juego al frente".
+- **Copyright:** (c) 2007-2025 Timothy Wall y los colaboradores de JNA.
+- **Licencia:** doble licencia, a elegir: Apache License 2.0 o GNU LGPL 2.1
+  o posterior. AutoClicker la usa bajo la **Apache License 2.0**, cuyo texto
+  está en `Apache-2.0.txt`, en esta misma carpeta.
+- **Código fuente de esta versión:** <https://github.com/java-native-access/jna/tree/5.18.1>
+- **Modificaciones:** ninguna. Se distribuye el archivo original como
+  `jna-5.18.1.jar`, separado del código de AutoClicker.

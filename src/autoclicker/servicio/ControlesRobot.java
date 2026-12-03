@@ -2,7 +2,10 @@ package autoclicker.servicio;
 
 import java.awt.Robot;
 
-/** Controles de verdad: delega en java.awt.Robot. */
+/**
+ * Controles de verdad: delega en java.awt.Robot y anota cada acción en
+ * {@link ActividadPropia}, para no confundirla con el usuario.
+ */
 public final class ControlesRobot implements Controles {
 
     private final Robot robot;
@@ -11,10 +14,35 @@ public final class ControlesRobot implements Controles {
         this.robot = robot;
     }
 
-    @Override public void mouseMove(int x, int y)        { robot.mouseMove(x, y); }
-    @Override public void mousePress(int mascara)       { robot.mousePress(mascara); }
-    @Override public void mouseRelease(int mascara)     { robot.mouseRelease(mascara); }
-    @Override public void mouseWheel(int giro)          { robot.mouseWheel(giro); }
-    @Override public void keyPress(int codigo)          { robot.keyPress(codigo); }
-    @Override public void keyRelease(int codigo)        { robot.keyRelease(codigo); }
+    private final ActividadPropia actividad = ActividadPropia.global();
+
+    @Override public void mouseMove(int x, int y) {
+        actividad.movimiento(System.nanoTime());
+        robot.mouseMove(x, y);
+    }
+
+    @Override public void mousePress(int mascara) {
+        actividad.boton(System.nanoTime());
+        robot.mousePress(mascara);
+    }
+
+    @Override public void mouseRelease(int mascara) {
+        actividad.boton(System.nanoTime());
+        robot.mouseRelease(mascara);
+    }
+
+    @Override public void mouseWheel(int giro) {
+        actividad.boton(System.nanoTime());
+        robot.mouseWheel(giro);
+    }
+
+    @Override public void keyPress(int codigo) {
+        actividad.tecla(codigo, System.nanoTime());
+        robot.keyPress(codigo);
+    }
+
+    @Override public void keyRelease(int codigo) {
+        actividad.tecla(codigo, System.nanoTime());
+        robot.keyRelease(codigo);
+    }
 }
