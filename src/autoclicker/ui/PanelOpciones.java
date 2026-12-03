@@ -7,7 +7,6 @@ import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.CampoNumerico;
 import autoclicker.ui.componentes.ControlSegmentado;
-import autoclicker.ui.componentes.Etiqueta;
 import autoclicker.ui.componentes.PanelDesplazable;
 import autoclicker.ui.componentes.PanelTarjeta;
 import autoclicker.ui.tema.Tema;
@@ -34,7 +33,8 @@ final class PanelOpciones extends JPanel {
                   JComponent controlesAvisos, JComponent controlesProgramar, JComponent controlesSistema) {
         super(new BorderLayout());
         setOpaque(false);
-        JPanel raiz = new JPanel(new GridBagLayout());
+        // LayoutPila y no GridBagLayout: con la ventana angosta, GridBag aplastaba las tarjetas
+        JPanel raiz = new JPanel(new LayoutPila());
         raiz.setOpaque(false);
 
         ControlSegmentado<PreferenciaTema> selectorTema = new ControlSegmentado<>(PreferenciaTema.values());
@@ -120,13 +120,7 @@ final class PanelOpciones extends JPanel {
     }
 
     private static void agregar(JPanel panel, JComponent componente, int fila, int espacioArriba) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = fila;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(espacioArriba, 0, 0, 0);
-        panel.add(componente, c);
+        panel.add(componente, new LayoutPila.Lugar(espacioArriba, 0));
     }
 
     /**
@@ -148,8 +142,7 @@ final class PanelOpciones extends JPanel {
 
         JPanel filaSegundos = new JPanel(new BorderLayout(10, 0));
         filaSegundos.setOpaque(false);
-        filaSegundos.add(new Etiqueta("Reanudar tras no tocar nada durante",
-                Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f)), BorderLayout.CENTER);
+        filaSegundos.add(new autoclicker.ui.componentes.Nota("Reanudar tras no tocar nada durante"), BorderLayout.CENTER);
         segundos.setPreferredSize(new Dimension(150, segundos.getPreferredSize().height));
         filaSegundos.add(segundos, BorderLayout.EAST);
 

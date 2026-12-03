@@ -78,6 +78,11 @@ final class LayoutPila implements LayoutManager2 {
     public void layoutContainer(Container padre) {
         Insets m = padre.getInsets();
         int ancho = padre.getWidth() - m.left - m.right;
+        // Primero cada hijo toma el ancho que le va a tocar: así los que se ajustan
+        // al ancho (notas en varias líneas, columnas que se apilan) piden su alto real
+        for (Component c : padre.getComponents()) {
+            if (c.isVisible() && c.getWidth() != ancho) prepararAncho(c, ancho);
+        }
         int sobra = padre.getHeight() - preferredLayoutSize(padre).height;
         double pesoTotal = 0;
         for (Component c : padre.getComponents()) {
@@ -95,6 +100,20 @@ final class LayoutPila implements LayoutManager2 {
             c.setBounds(m.left, y, ancho, alto);
             y += alto;
         }
+    }
+
+    /** Da al componente su ancho y acomoda lo de adentro, dos veces para que los altos se asienten. */
+    static void prepararAncho(Component c, int ancho) {
+        for (int vuelta = 0; vuelta < 2; vuelta++) {
+            c.setSize(ancho, Math.max(1, c.getPreferredSize().height));
+            acomodar(c);
+        }
+    }
+
+    private static void acomodar(Component c) {
+        if (!(c instanceof Container k)) return;
+        k.doLayout();
+        for (Component hijo : k.getComponents()) acomodar(hijo);
     }
 
     @Override public float getLayoutAlignmentX(Container padre) { return 0.5f; }

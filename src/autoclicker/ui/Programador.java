@@ -142,7 +142,7 @@ final class Programador {
         pila.agregar(conTitulo("Después de detener a la hora:", accion), 14);
 
         ControlSegmentado<Boolean> alTerminar = new ControlSegmentado<>(new Boolean[]{false, true},
-                new String[]{"Solo a la hora", "También si todo termina solo"});
+                new String[]{"Solo a la hora", "También al terminar solo"});
         alTerminar.setSeleccion(preferencias.cargarBooleano(CLAVE_AL_TERMINAR, false));
         alTerminar.alCambiar(v -> preferencias.guardarBooleano(CLAVE_AL_TERMINAR, v));
         pila.agregar(alTerminar, 8);
