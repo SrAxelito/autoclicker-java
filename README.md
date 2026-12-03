@@ -4,13 +4,13 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v2.0.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v2.1.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
 [![Modo AFK](https://img.shields.io/badge/modo-AFK-8957e5?style=flat-square)](#-guía-para-juegos-afk)
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
-[![Pruebas](https://img.shields.io/badge/pruebas-275%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
+[![Pruebas](https://img.shields.io/badge/pruebas-309%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
 [![Build](https://img.shields.io/github/actions/workflow/status/SrAxelito/autoclicker-java/compilar.yml?branch=main&style=flat-square&label=build)](https://github.com/SrAxelito/autoclicker-java/actions/workflows/compilar.yml)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green?style=flat-square)](LICENSE)
 
@@ -87,12 +87,12 @@ La ventana tiene una **barra lateral** con siete secciones en tres grupos y **Op
 | :--- | :--- | :---: |
 | **Autoclicker** | Clics continuos (simple, doble o **mantener presionado**) donde esté el cursor o en **hasta 20 puntos fijos** en rotación. Intervalo desde 10 ms (100 clics por segundo), en ms, s o min; espera inicial, repeticiones, límite de tiempo y **monitor activo**. | <kbd>F6</kbd> Iniciar / Detener |
 | **Autoteclado** | Una tecla o combinación (<kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>Shift</kbd>) en tres modos: **Pulsar** repetidamente, **Mantener** apretada (caminar, cargar) o **Alternar** hasta 10 teclas (A, D, A, D…). | <kbd>F6</kbd> Iniciar / Detener |
-| **Mouse** | Graba lo que haces con el mouse (movimientos, clics, rueda) y lo repite igual, a ×0.5, ×1, ×2 o ×4. | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
+| **Mouse** | Graba lo que haces con el mouse (movimientos, clics, rueda) y lo repite igual, a ×0.5, ×1, ×2 o ×4. Las grabaciones se pueden **editar** (quitar trozos, acortar pausas). | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
 | **Teclado** | Graba teclas, modificadores sostenidos y combinaciones, y los repite. | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
 | **Mouse + Teclado** | Graba ambos juntos para macros completas. | <kbd>F11</kbd> Grabar · <kbd>F12</kbd> Reproducir |
-| **Rutinas** | Secuencias armadas a mano: clic, doble clic, mantener clic, pulsar o mantener tecla, esperar, mover el mouse a un punto o relativo. Se guardan solas con nombre. | <kbd>F6</kbd> Iniciar / Detener |
+| **Rutinas** | Secuencias armadas a mano: clic, doble clic, mantener clic, pulsar o mantener tecla, esperar, mover el mouse a un punto o relativo y **esperar un color** en pantalla. Se guardan solas con nombre. | <kbd>F6</kbd> Iniciar / Detener |
 | **Anti-AFK** | Un gesto pequeño cada cierto tiempo (mover cámara y volver, saltar, paso adelante y atrás u otra tecla) para que el juego no te saque. | <kbd>F6</kbd> Iniciar / Detener |
-| **Opciones** | Tema, parada de emergencia, modo AFK, perfiles, bandeja, mini panel y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
+| **Opciones** | Tema, parada de emergencia, modo AFK, variación de tiempos, programar, avisos, perfiles, bandeja, mini panel, sistema y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
 
 Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección y las flechas recorren la barra cuando tiene el foco.
 
@@ -117,9 +117,19 @@ Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección
 
 **5. Ajustes por juego.** En **Opciones → Perfiles**, *Guardar actual…* guarda todo con el nombre del juego; *Cargar* lo trae de vuelta (el programa se reinicia solo). *Exportar…* crea un archivo `.perfil` para pasárselo a un amigo. Las **plantillas** (*Clics rápidos*, *Mantener clic*, *Farmear con tecla*, *AFK seguro*) son un buen punto de partida.
 
-**6. Vigilar sin la ventana.** Al minimizar con algo en marcha aparece el **mini panel flotante** con el estado y *Detener*. Y si algo se descontrola, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> lo para todo.
+**6. Dejarlo de noche.** En **Opciones → Programar** elige a qué hora detener todo y si después **suspender o apagar el PC** (con una cuenta atrás de 60 s que puedes cancelar). En **Avisos** puedes recibir un mensaje en **Discord** cuando algo termine. Para pescar, el paso **Esperar color** de Rutinas espera a que cambie el color del corcho.
+
+**7. Vigilar sin la ventana.** Al minimizar con algo en marcha aparece el **mini panel flotante** con el estado y *Detener*. Y si algo se descontrola, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> lo para todo.
 
 > ⚠️ Algunos juegos en línea prohíben automatizar en sus términos de uso. Revisa las reglas del juego antes de usarlo.
+
+### ✨ Novedades de la v2.1
+
+- **Esperar color** en Rutinas y **variación de tiempos** opcional.
+- **Programar** inicio y parada, y **suspender o apagar** el PC después.
+- **Avisos** del sistema y por **Discord**.
+- **Editor de grabaciones** y la tecla del atajo de parada ya no queda grabada.
+- **Abrir al iniciar Windows** y **aviso de versiones nuevas**.
 
 ### ✨ Novedades de la v2.0
 
@@ -231,6 +241,8 @@ src/autoclicker/
 │   ├── ConfiguracionClics.java              # Parámetros del autoclicker (puntos fijos, mantener, límite)
 │   ├── ConfiguracionTecleo.java             # Parámetros del autoteclado (modos Pulsar, Mantener, Alternar)
 │   ├── EventoMacro.java · Grabacion.java · TipoGrabacion.java
+│   ├── EdicionGrabacion.java                # Quitar trozos, acortar pausas… (siempre equilibrada)
+│   ├── Horario.java                         # Hora programada para iniciar o detener
 │   ├── Paso.java                            # Pasos de una rutina (interfaz sellada)
 │   └── Rutina.java                          # Secuencia de pasos con nombre y repeticiones
 ├── persistencia/
@@ -249,6 +261,9 @@ src/autoclicker/
 │   ├── FiltroMonitor.java · CondicionPausa.java
 │   ├── VigilanteUsuario.java · ActividadPropia.java   # Pausar al usar el PC (sin contar lo propio)
 │   ├── VentanaJuego.java · VentanasSistema.java       # Solo con el juego al frente (JNA, Windows)
+│   ├── Variacion.java                       # Variación aleatoria opcional de los tiempos
+│   ├── Energia.java · Discord.java          # Suspender/apagar; avisos por webhook
+│   ├── Actualizaciones.java · InicioConSistema.java
 │   └── Espera.java · Cronometro.java · UbicacionCursor*.java
 └── ui/
     ├── VentanaPrincipal.java                # Barra lateral, cabecera y secciones
@@ -257,6 +272,8 @@ src/autoclicker/
     ├── PanelRutinas.java · PanelAntiAfk.java · PanelOpciones.java
     ├── MiniPanel.java                       # Recuadro flotante al minimizar
     ├── GestorPerfiles.java · PlantillasPerfiles.java · PlantillasRutinas.java
+    ├── Programador.java · CuentaRegresiva.java · Avisos.java · AjustesSistema.java
+    ├── EditorGrabacion.java                 # Editor de grabaciones
     ├── AjustesAfk.java · AtajoConfigurable.java · IconoBandeja.java
     ├── tema/                                # Paletas claro/oscuro y tipografías
     └── componentes/                         # BarraLateral, BotonModerno, CampoIntervalo, ControlSegmentado…
@@ -282,11 +299,11 @@ El proyecto cuenta con una exhaustiva suite de pruebas unitarias y de integraci�
 | Paquete | Clases Probadas | Tests Activos | Foco de las Pruebas |
 | :--- | :--- | :---: | :--- |
 | `autoclicker` | `InstanciaUnica`, `RegistroErrores`, `Reinicio` | 6 | Una sola copia abierta, informe para soporte y comando de reinicio. |
-| `autoclicker.modelo` | `Atajo`, `ConfiguracionClics`, `ConfiguracionTecleo`, `Grabacion`, `Rutina`, `Velocidad` | 50 | Inmutabilidad, intervalos seguros (≥10 ms, ≥20 ms con doble clic), modos del autoteclado y descripción de los pasos. |
-| `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository`, `RutinaRepository`, `PerfilRepository` | 70 | JSON de grabaciones, rutinas y perfiles de ida y vuelta, archivos dañados y ajustes que no viajan. |
-| `autoclicker.servicio` | `AtajoService`, `ClickerService`, `TecleadorService`, `RutinaService`, `FiltroMonitor`, pausas AFK | 108 | Sesiones completas con controles simulados, teclas nunca atrapadas, pausas al usar el PC y con el juego al frente. |
-| `autoclicker.ui` | `BarraLateral`, `LayoutPila`, `CampoIntervalo`, `PanelAntiAfk`, plantillas… | 41 | Navegación con teclado, disposición, plantillas válidas y textos. |
-| **Total Suite** | **Proyecto Completo** | **275 tests** | **Validación integral sin fallos ni regresiones.** |
+| `autoclicker.modelo` | `Atajo`, `ConfiguracionClics`, `ConfiguracionTecleo`, `EdicionGrabacion`, `Horario`, `Rutina`… | 64 | Inmutabilidad, intervalos seguros (≥10 ms, ≥20 ms con doble clic), modos del autoteclado y descripción de los pasos. |
+| `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository`, `RutinaRepository`, `PerfilRepository` | 71 | JSON de grabaciones, rutinas y perfiles de ida y vuelta, archivos dañados y ajustes que no viajan. |
+| `autoclicker.servicio` | `AtajoService`, `ClickerService`, `RutinaService`, `Variacion`, `Discord`, `Actualizaciones`, pausas AFK… | 121 | Sesiones completas con controles simulados, teclas nunca atrapadas, pausas al usar el PC y con el juego al frente. |
+| `autoclicker.ui` | `BarraLateral`, `LayoutPila`, `CampoIntervalo`, `Programador`, `PanelAntiAfk`, plantillas… | 47 | Navegación con teclado, disposición, plantillas válidas y textos. |
+| **Total Suite** | **Proyecto Completo** | **309 tests** | **Validación integral sin fallos ni regresiones.** |
 
 ### Aislamiento Absoluto de Pruebas:
 - **Ejecución Headless (`-Djava.awt.headless=true`):** Las pruebas no instancian ventanas visibles en la pantalla ni toman el control del cursor físico del desarrollador, lo que permite ejecutarlas de forma segura y desatendida en cualquier entorno de Integración Continua (GitHub Actions).

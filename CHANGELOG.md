@@ -3,6 +3,32 @@
 Todas las versiones de AutoClicker Java, de la más nueva a la más vieja.
 Las descargas están en [Releases](https://github.com/SrAxelito/autoclicker-java/releases).
 
+## v2.1.0 — Dejarlo solo de noche
+
+### Nuevo
+- **Esperar color** (Rutinas): un paso que espera a que un punto de la
+  pantalla tenga un color, o a que cambie (por ejemplo, a que se hunda el
+  corcho al pescar), con tolerancia y tiempo máximo.
+- **Variación de tiempos** (Opciones): ±10 % o ±25 % en cada intervalo y
+  cada espera, para un ritmo menos regular. Desactivada por defecto.
+- **Programar** (Opciones): iniciar una sección a una hora y detener todo a
+  otra. Después, o cuando todo termina solo, **suspender o apagar el PC** con
+  una cuenta atrás de 60 s que se puede cancelar.
+- **Avisos**: notificación del sistema cuando algo termina solo y, si se
+  configura, un mensaje a un canal de **Discord** (webhook).
+- **Editor de grabaciones**: ver cada acción con su momento, quitar trozos,
+  quedarse con uno, acortar pausas largas, quitar los movimientos del mouse y
+  deshacer.
+- **Abrir al iniciar Windows** (minimizado en la bandeja) y **aviso de
+  versiones nuevas** una vez al día.
+- **Bandeja**: "Detener todo" en el menú del icono.
+
+### Cambiado
+- Al detener una grabación con su atajo, la tecla del atajo ya no queda
+  grabada al final.
+- Los archivos de grabación guardan de qué pestaña son (formato versión 2);
+  los anteriores se siguen cargando.
+
 ## v2.0.0 — Modo AFK
 
 La versión pensada para juegos AFK: dejar el juego funcionando sin que te
