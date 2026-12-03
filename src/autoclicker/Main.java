@@ -4,6 +4,7 @@ import autoclicker.persistencia.CarpetaDatos;
 import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.servicio.AtajoService;
 import autoclicker.servicio.ClickerService;
+import autoclicker.servicio.InicioConSistema;
 import autoclicker.servicio.RutinaService;
 import autoclicker.servicio.TecleadorService;
 import autoclicker.ui.ModoGrabacion;
@@ -69,6 +70,10 @@ public class Main {
             try {
                 ventana = new VentanaPrincipal(atajos, preferencias, clicker, tecleador, grabaciones, rutinas, antiAfk);
                 ventana.setVisible(true);
+                // Abierto al iniciar Windows: empieza minimizado (en la bandeja, si está activada)
+                if (List.of(args).contains(InicioConSistema.ARGUMENTO)) {
+                    ventana.setExtendedState(java.awt.Frame.ICONIFIED);
+                }
             } catch (RuntimeException e) {
                 // Sin ventana no hay forma de cerrar el programa: se libera la escucha
                 // global para que el proceso no quede vivo en segundo plano.

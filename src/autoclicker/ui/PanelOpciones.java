@@ -31,7 +31,7 @@ final class PanelOpciones extends JPanel {
      */
     PanelOpciones(PreferenciasRepository preferencias, JComponent selectorParada,
                   AjustesAfk afk, GestorPerfiles perfiles, java.util.function.IntConsumer alCambiarVariacion,
-                  JComponent controlesAvisos, JComponent controlesProgramar) {
+                  JComponent controlesAvisos, JComponent controlesProgramar, JComponent controlesSistema) {
         super(new BorderLayout());
         setOpaque(false);
         JPanel raiz = new JPanel(new GridBagLayout());
@@ -100,6 +100,9 @@ final class PanelOpciones extends JPanel {
         PanelTarjeta tarjetaMini = Diseno.tarjeta("Mini panel flotante", selectorMini,
                 "Al minimizar con algo en marcha: un recuadro siempre visible con el estado y Detener");
 
+        PanelTarjeta tarjetaSistema = Diseno.tarjeta("Sistema", controlesSistema,
+                "Se mira una vez al día al abrir; nada se descarga sin que lo pidas");
+
         int fila = 0;
         agregar(raiz, tarjetaTema, fila++, 0);
         agregar(raiz, tarjetaParada, fila++, 12);
@@ -110,6 +113,7 @@ final class PanelOpciones extends JPanel {
         agregar(raiz, tarjetaPerfiles, fila++, 12);
         if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, fila++, 12);
         agregar(raiz, tarjetaMini, fila++, 12);
+        agregar(raiz, tarjetaSistema, fila++, 12);
         agregar(raiz, tarjetaSoporte, fila, 12);
 
         add(new PanelDesplazable(raiz), BorderLayout.CENTER);
