@@ -7,6 +7,8 @@ import autoclicker.modelo.ConfiguracionTecleo;
 import autoclicker.modelo.Posicion;
 import autoclicker.modelo.Velocidad;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
@@ -33,6 +35,8 @@ public class PreferenciasRepository {
     private static final String CLICS_FIJA      = "clics.posicionFija";
     private static final String CLICS_X         = "clics.posicionX";
     private static final String CLICS_Y         = "clics.posicionY";
+    /** Todos los puntos fijos, como "x,y;x,y;..." (posicionX/Y guardan el primero, de versiones anteriores). */
+    private static final String CLICS_PUNTOS    = "clics.puntos";
     private static final String CLICS_MANTENER  = "clics.mantener";
     private static final String CLICS_LIMITE    = "clics.limiteMinutos";
 
@@ -132,8 +136,8 @@ public class PreferenciasRepository {
                     dobleClic,
                     monitor,
                     prefs.getBoolean(CLICS_FIJA, predeterminada.usaPosicionFija())
-                            ? cargarUltimaPosicion().orElse(predeterminada.posicion())
-                            : null,
+                            ? cargarUltimosPuntos(predeterminada.puntos())
+                            : List.of(),
                     !dobleClic && prefs.getBoolean(CLICS_MANTENER, predeterminada.mantener()),
                     limiteValido(prefs.getInt(CLICS_LIMITE, predeterminada.limiteMinutos())));
         } catch (IllegalArgumentException e) {
@@ -146,6 +150,51 @@ public class PreferenciasRepository {
      * para ir al cursor (así la pestaña lo recuerda al volver a "Punto fijo").
      */
     public Optional<Posicion> cargarUltimaPosicion() {
+        List<Posicion> puntos = cargarUltimosPuntos(List.of());
+        return puntos.isEmpty() ? Optional.empty() : Optional.of(puntos.get(0));
+    }
+
+    /**
+     * Últimos puntos fijos elegidos, aunque ahora los clics vayan al cursor.
+     * Si se guardaron con una versión anterior (un solo punto), lo devuelve solo.
+     *
+     * @param siNoHay lo que se devuelve si no hay ninguno guardado o no se pueden leer
+     */
+    public List<Posicion> cargarUltimosPuntos(List<Posicion> siNoHay) {
+        String lista = prefs.get(CLICS_PUNTOS, null);
+        if (lista != null) {
+            List<Posicion> puntos = leerPuntos(lista);
+            if (!puntos.isEmpty()) return puntos;
+        }
+        return cargarPuntoAntiguo().map(List::of).orElse(siNoHay);
+    }
+
+    /** "x,y;x,y" → puntos; una lista mal escrita no devuelve ninguno. */
+    static List<Posicion> leerPuntos(String lista) {
+        List<Posicion> puntos = new ArrayList<>();
+        try {
+            for (String par : lista.split(";")) {
+                if (par.isBlank()) continue;
+                String[] xy = par.split(",");
+                if (xy.length != 2) return List.of();
+                puntos.add(new Posicion(Integer.parseInt(xy[0].trim()), Integer.parseInt(xy[1].trim())));
+            }
+        } catch (NumberFormatException e) {
+            return List.of();
+        }
+        return (puntos.size() <= ConfiguracionClics.MAXIMO_PUNTOS) ? puntos : puntos.subList(0, ConfiguracionClics.MAXIMO_PUNTOS);
+    }
+
+    static String escribirPuntos(List<Posicion> puntos) {
+        StringBuilder sb = new StringBuilder();
+        for (Posicion p : puntos) {
+            if (sb.length() > 0) sb.append(';');
+            sb.append(p.x()).append(',').append(p.y());
+        }
+        return sb.toString();
+    }
+
+    private Optional<Posicion> cargarPuntoAntiguo() {
         String x = prefs.get(CLICS_X, null);
         String y = prefs.get(CLICS_Y, null);
         if (x == null || y == null) return Optional.empty();
@@ -154,6 +203,21 @@ public class PreferenciasRepository {
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
+    }
+
+    /** Recuerda los puntos fijos (también se llama al elegirlos, aunque no se inicie). */
+    public void guardarUltimosPuntos(List<Posicion> puntos) {
+        if (puntos.isEmpty()) {
+            prefs.remove(CLICS_PUNTOS);
+            prefs.remove(CLICS_X);
+            prefs.remove(CLICS_Y);
+        } else {
+            prefs.put(CLICS_PUNTOS, escribirPuntos(puntos));
+            // El primero también donde lo buscan las versiones anteriores
+            prefs.putInt(CLICS_X, puntos.get(0).x());
+            prefs.putInt(CLICS_Y, puntos.get(0).y());
+        }
+        guardar();
     }
 
     public void guardarConfiguracionClics(ConfiguracionClics config) {
@@ -166,10 +230,9 @@ public class PreferenciasRepository {
         prefs.putBoolean(CLICS_FIJA, config.usaPosicionFija());
         prefs.putBoolean(CLICS_MANTENER, config.mantener());
         prefs.putInt(CLICS_LIMITE, config.limiteMinutos());
-        // El punto se conserva aunque ahora se use el cursor, para no perderlo.
+        // Los puntos se conservan aunque ahora se use el cursor, para no perderlos.
         if (config.usaPosicionFija()) {
-            prefs.putInt(CLICS_X, config.posicion().x());
-            prefs.putInt(CLICS_Y, config.posicion().y());
+            guardarUltimosPuntos(config.puntos());
         }
         guardar();
     }

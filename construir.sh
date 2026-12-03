@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compila AutoClicker en macOS o Linux.
-# Uso: ./construir.sh [version]      Ejemplo: ./construir.sh 1.10.0
+# Uso: ./construir.sh [version]      Ejemplo: ./construir.sh 1.11.0
 # Sin versión se usa la del archivo VERSION.
 set -euo pipefail
 cd "$(dirname "$0")"

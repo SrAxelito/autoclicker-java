@@ -27,8 +27,8 @@ import java.util.function.Function;
  * Si un clic se retrasa más allá del siguiente instante límite, se reprograma desde
  * el momento actual en vez de disparar clics en ráfaga para recuperar.
  *
- * Si la configuración tiene una posición fija, el cursor se lleva a ese punto
- * antes de cada clic y el filtro de monitor no se aplica (el clic siempre cae
+ * Si la configuración tiene puntos fijos, el cursor se lleva al punto que toca
+ * (en rotación) antes de cada clic y el filtro de monitor no se aplica (el clic siempre cae
  * en el punto elegido, esté donde esté el cursor).
  *
  * El progreso no se notifica clic a clic: quien lo muestre debe consultar
@@ -46,7 +46,7 @@ public class ClickerService {
     /** Intervalo de sondeo cuando la sesión está en pausa para comprobar el retorno del cursor. */
     private static final long PASO_REVISION_PAUSA_MS = 50;
 
-    private final Robot robot;
+    private final Controles controles;
     private final Function<Integer, UbicacionCursor> creadorUbicacion;
     private final AtomicBoolean corriendo = new AtomicBoolean(false);
     private final AtomicBoolean pausado = new AtomicBoolean(false);
@@ -71,7 +71,12 @@ public class ClickerService {
 
     /** Permite inyectar un Robot y una fábrica de ubicaciones de cursor. */
     public ClickerService(Robot robot, Function<Integer, UbicacionCursor> creadorUbicacion) {
-        this.robot = robot;
+        this(new ControlesRobot(robot), creadorUbicacion);
+    }
+
+    /** Permite inyectar los controles (en las pruebas, unos falsos) y una fábrica de ubicaciones de cursor. */
+    public ClickerService(Controles controles, Function<Integer, UbicacionCursor> creadorUbicacion) {
+        this.controles = controles;
         this.creadorUbicacion = (creadorUbicacion != null) ? creadorUbicacion : UbicacionCursorAwt::new;
     }
 
@@ -185,7 +190,6 @@ public class ClickerService {
         long pausaDobleMs = pausaDobleClicMs(config);
         long intervaloNs = TimeUnit.MILLISECONDS.toNanos(config.intervaloMs());
         long siguiente = System.nanoTime();   // instante en que debe empezar el próximo clic
-        Posicion posicion = config.posicion();
         int hechos = 0;
 
         while (corriendo.get() && (config.esInfinito() || hechos < config.maxClics())
@@ -199,7 +203,9 @@ public class ClickerService {
                 siguiente = System.nanoTime();
             }
 
-            if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
+            // Con varios puntos fijos, cada clic va al siguiente (y después del último, al primero)
+            Posicion punto = config.puntoDelClic(hechos);
+            if (punto != null) controles.mouseMove(punto.x(), punto.y());
             clic(mascara, pausaPresionMs);
             if (config.dobleClic()) {
                 if (pausaDobleMs > 0) Thread.sleep(pausaDobleMs);
@@ -236,17 +242,17 @@ public class ClickerService {
             while (corriendo.get() && !cronometro.seCumplio(System.nanoTime())) {
                 FiltroMonitor.Decision decision = revisarMonitor(filtro, mensaje);
                 if (decision.puedeActuar() && !presionado) {
-                    if (posicion != null) robot.mouseMove(posicion.x(), posicion.y());
-                    robot.mousePress(mascara);
+                    if (posicion != null) controles.mouseMove(posicion.x(), posicion.y());
+                    controles.mousePress(mascara);
                     presionado = true;
                 } else if (!decision.puedeActuar() && presionado) {
-                    robot.mouseRelease(mascara);
+                    controles.mouseRelease(mascara);
                     presionado = false;
                 }
                 Thread.sleep(PASO_REVISION_PAUSA_MS);
             }
         } finally {
-            if (presionado) robot.mouseRelease(mascara);
+            if (presionado) controles.mouseRelease(mascara);
         }
     }
 
@@ -264,11 +270,11 @@ public class ClickerService {
     }
 
     private void clic(int mascara, long pausaPresionMs) throws InterruptedException {
-        robot.mousePress(mascara);
+        controles.mousePress(mascara);
         try {
             if (pausaPresionMs > 0) Thread.sleep(pausaPresionMs);
         } finally {
-            robot.mouseRelease(mascara);   // aunque se detenga a mitad, el botón nunca queda presionado
+            controles.mouseRelease(mascara);   // aunque se detenga a mitad, el botón nunca queda presionado
         }
     }
 

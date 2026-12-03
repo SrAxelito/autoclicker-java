@@ -1,5 +1,6 @@
 package autoclicker.ui;
 
+import autoclicker.modelo.ConfiguracionClics;
 import autoclicker.modelo.Posicion;
 import autoclicker.ui.componentes.BotonModerno;
 import autoclicker.ui.componentes.ControlSegmentado;
@@ -10,16 +11,20 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.MouseInfo;
 import java.awt.PointerInfo;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Elige dónde caen los clics: donde esté el cursor o en un punto fijo.
+ * Elige dónde caen los clics: donde esté el cursor o en uno o varios puntos
+ * fijos. Con varios puntos, cada clic va al siguiente (1 → 2 → 3 → 1…).
  *
- * El punto se toma con una cuenta regresiva: el usuario pulsa "Elegir punto",
- * lleva el mouse al lugar deseado y a los 3 segundos se guarda esa posición.
- * Se lee con MouseInfo, que usa las mismas coordenadas que Robot (también con
- * la escala de pantalla de Windows y con varios monitores).
+ * Cada punto se toma con una cuenta regresiva: el usuario pulsa "Agregar
+ * punto", lleva el mouse al lugar deseado y a los 3 segundos se guarda esa
+ * posición. Se lee con MouseInfo, que usa las mismas coordenadas que Robot
+ * (también con la escala de pantalla de Windows y con varios monitores).
  */
 // Hereda Serializable de Swing, pero nunca se serializa: el aviso "serial" no aplica.
 @SuppressWarnings("serial")
@@ -28,69 +33,88 @@ final class SelectorPosicion extends JPanel {
     private static final int SEGUNDOS_PARA_ELEGIR = 3;
 
     private final ControlSegmentado<Boolean> modo =
-            new ControlSegmentado<>(new Boolean[]{false, true}, new String[]{"Cursor", "Punto fijo"});
-    private final Etiqueta punto = new Etiqueta("", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f));
-    private final BotonModerno elegirBtn = new BotonModerno("Elegir punto", BotonModerno.Variante.SECUNDARIO);
+            new ControlSegmentado<>(new Boolean[]{false, true}, new String[]{"Cursor", "Puntos fijos"});
+    private final Etiqueta texto = new Etiqueta("", Etiqueta.Rol.SUAVE, Tema.fuente(Font.PLAIN, 12f));
+    private final BotonModerno agregarBtn = new BotonModerno("Agregar punto", BotonModerno.Variante.SECUNDARIO);
+    private final BotonModerno quitarBtn = new BotonModerno("Quitar último", BotonModerno.Variante.SECUNDARIO);
     private final Timer cuentaRegresiva;
 
-    /** Último punto elegido; se recuerda aunque ahora se use el cursor. */
-    private Posicion ultimo;
+    /** Puntos elegidos; se recuerdan aunque ahora se use el cursor. */
+    private final List<Posicion> puntos = new ArrayList<>();
     private int segundosRestantes;
     private Runnable alCambiar = () -> { };
+    private Runnable alCambiarPuntos = () -> { };
 
     SelectorPosicion() {
         super(new BorderLayout(0, 8));
         setOpaque(false);
 
+        JPanel botones = new JPanel(new GridLayout(1, 2, 8, 0));
+        botones.setOpaque(false);
+        botones.add(agregarBtn);
+        botones.add(quitarBtn);
+
         JPanel fila = new JPanel(new BorderLayout(12, 0));
         fila.setOpaque(false);
-        fila.add(punto, BorderLayout.CENTER);
-        fila.add(elegirBtn, BorderLayout.EAST);
+        fila.add(texto, BorderLayout.CENTER);
+        fila.add(botones, BorderLayout.EAST);
 
         add(modo, BorderLayout.NORTH);
         add(fila, BorderLayout.CENTER);
 
         cuentaRegresiva = new Timer(1000, e -> avanzarCuenta());
-        elegirBtn.addActionListener(e -> empezarAElegir());
+        agregarBtn.addActionListener(e -> empezarAElegir());
+        quitarBtn.addActionListener(e -> quitarUltimo());
         modo.alCambiar(fijo -> {
-            // Al pasar a "Punto fijo" sin ningún punto elegido, se pide elegirlo.
-            if (Boolean.TRUE.equals(fijo) && ultimo == null && !eligiendo()) empezarAElegir();
+            // Al pasar a "Puntos fijos" sin ningún punto, se pide el primero.
+            if (Boolean.TRUE.equals(fijo) && puntos.isEmpty() && !eligiendo()) empezarAElegir();
             mostrar();
             alCambiar.run();
         });
         mostrar();
     }
 
-    /** Se ejecuta cuando cambia el modo o el punto elegido. */
+    /** Se ejecuta cuando cambia el modo o los puntos. */
     void setAlCambiar(Runnable accion) {
         this.alCambiar = (accion != null) ? accion : () -> { };
     }
 
-    /** El punto fijo para la sesión, o null si los clics van al cursor. */
-    Posicion getPosicion() {
-        return (Boolean.TRUE.equals(modo.getSeleccion()) && ultimo != null) ? ultimo : null;
+    /** Se ejecuta cuando se agrega o quita un punto (para recordarlos). */
+    void setAlCambiarPuntos(Runnable accion) {
+        this.alCambiarPuntos = (accion != null) ? accion : () -> { };
     }
 
-    /** true si los clics irán a un punto fijo. */
+    /** Los puntos fijos para la sesión; vacío si los clics van al cursor. */
+    List<Posicion> getPuntos() {
+        return Boolean.TRUE.equals(modo.getSeleccion()) ? List.copyOf(puntos) : List.of();
+    }
+
+    /** Todos los puntos elegidos, se usen ahora o no. */
+    List<Posicion> getPuntosElegidos() {
+        return List.copyOf(puntos);
+    }
+
+    /** true si los clics irán a puntos fijos. */
     boolean usaPuntoFijo() {
-        return getPosicion() != null;
+        return !getPuntos().isEmpty();
     }
 
     /**
-     * @param actual el punto fijo configurado, o null para usar el cursor
-     * @param ultimo el último punto elegido (se muestra aunque se use el cursor); puede ser null
+     * @param actuales los puntos configurados; vacío para usar el cursor
+     * @param ultimos  los últimos puntos elegidos (se muestran aunque se use el cursor)
      */
-    void setPosicion(Posicion actual, Posicion ultimo) {
-        this.ultimo = (actual != null) ? actual : ultimo;
-        modo.setSeleccion(actual != null);
+    void setPuntos(List<Posicion> actuales, List<Posicion> ultimos) {
+        puntos.clear();
+        puntos.addAll(actuales.isEmpty() ? ultimos : actuales);
+        modo.setSeleccion(!actuales.isEmpty());
         mostrar();
     }
 
-    /** Si estaba contando para tomar el punto, lo deja como estaba. */
+    /** Si estaba contando para tomar un punto, lo deja como estaba. */
     void cancelarEleccion() {
         if (!eligiendo()) return;
         cuentaRegresiva.stop();
-        if (ultimo == null) modo.setSeleccion(false);
+        if (puntos.isEmpty()) modo.setSeleccion(false);
         mostrar();
     }
 
@@ -102,6 +126,24 @@ final class SelectorPosicion extends JPanel {
         mostrar();
     }
 
+    /** Texto que describe los puntos, por ejemplo "3 puntos en rotación: 1 (150, 300) → 2 (400, 220) → …". */
+    static String describir(List<Posicion> puntos, boolean enUso) {
+        if (puntos.isEmpty()) return "Clic donde esté el cursor";
+        if (!enUso) {
+            return "Clic donde esté el cursor · " + (puntos.size() == 1
+                    ? "último punto: " + puntos.get(0)
+                    : puntos.size() + " puntos guardados");
+        }
+        if (puntos.size() == 1) return "Clic en " + puntos.get(0);
+        StringBuilder sb = new StringBuilder(puntos.size() + " puntos en rotación: ");
+        for (int i = 0; i < puntos.size(); i++) {
+            if (i > 0) sb.append(" → ");
+            Posicion p = puntos.get(i);
+            sb.append(i + 1).append(" (").append(p.x()).append(", ").append(p.y()).append(')');
+        }
+        return sb.toString();
+    }
+
     // ---- Lógica interna ----
 
     private boolean eligiendo() {
@@ -109,6 +151,7 @@ final class SelectorPosicion extends JPanel {
     }
 
     private void empezarAElegir() {
+        if (puntos.size() >= ConfiguracionClics.MAXIMO_PUNTOS) return;
         segundosRestantes = SEGUNDOS_PARA_ELEGIR;
         cuentaRegresiva.restart();
         mostrar();
@@ -123,11 +166,21 @@ final class SelectorPosicion extends JPanel {
         cuentaRegresiva.stop();
         Posicion tomada = posicionDelMouse();
         if (tomada != null) {
-            ultimo = tomada;
+            puntos.add(tomada);
             modo.setSeleccion(true);
-        } else if (ultimo == null) {
+            alCambiarPuntos.run();
+        } else if (puntos.isEmpty()) {
             modo.setSeleccion(false);
         }
+        mostrar();
+        alCambiar.run();
+    }
+
+    private void quitarUltimo() {
+        if (puntos.isEmpty()) return;
+        puntos.remove(puntos.size() - 1);
+        if (puntos.isEmpty()) modo.setSeleccion(false);
+        alCambiarPuntos.run();
         mostrar();
         alCambiar.run();
     }
@@ -143,20 +196,19 @@ final class SelectorPosicion extends JPanel {
 
     private void mostrar() {
         boolean fijo = Boolean.TRUE.equals(modo.getSeleccion());
+        String descripcion = describir(puntos, fijo);
         if (eligiendo()) {
-            punto.setText("Lleva el mouse al punto deseado… " + segundosRestantes);
-            elegirBtn.setText("Tomando en " + segundosRestantes + " s");
+            texto.setText("Lleva el mouse al punto " + (puntos.size() + 1) + "… " + segundosRestantes);
+            agregarBtn.setText("En " + segundosRestantes + " s");
         } else {
-            elegirBtn.setText("Elegir punto");
-            if (fijo && ultimo != null) {
-                punto.setText("Clic en " + ultimo);
-            } else if (ultimo != null) {
-                punto.setText("Clic donde esté el cursor · último punto: " + ultimo);
-            } else {
-                punto.setText("Clic donde esté el cursor");
-            }
+            texto.setText(descripcion);
+            agregarBtn.setText(puntos.isEmpty() ? "Elegir punto" : "Agregar punto");
         }
-        elegirBtn.setEnabled(isEnabled() && !eligiendo());
-        punto.setAtenuada(!isEnabled());
+        // Con varios puntos el texto puede no caber: completo al pasar el mouse
+        texto.setToolTipText(puntos.size() > 1 ? descripcion : null);
+        boolean libre = isEnabled() && !eligiendo();
+        agregarBtn.setEnabled(libre && puntos.size() < ConfiguracionClics.MAXIMO_PUNTOS);
+        quitarBtn.setEnabled(libre && !puntos.isEmpty());
+        texto.setAtenuada(!isEnabled());
     }
 }
