@@ -64,6 +64,10 @@ final class AtajoConfigurable {
         return selector;
     }
 
+    Atajo atajo() {
+        return atajos.atajo(clave);
+    }
+
     String nombre() {
         return atajos.atajo(clave).nombre();
     }

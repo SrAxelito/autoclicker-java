@@ -176,4 +176,20 @@ class GrabacionRepositoryTest {
                 }
                 """));
     }
+
+    @org.junit.jupiter.api.Test
+    void laVersion2GuardaElTipoYLaVersion1SeSigueLeyendo(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws java.io.IOException {
+        java.nio.file.Path archivo = dir.resolve("g.json");
+        autoclicker.modelo.Grabacion g = new autoclicker.modelo.Grabacion(java.util.List.of(
+                new autoclicker.modelo.EventoMacro.MovimientoMouse(0, 1, 2)), 10);
+        GrabacionRepository.guardar(archivo, g, autoclicker.modelo.TipoGrabacion.COMPLETA);
+        GrabacionRepository.Archivo leido = GrabacionRepository.leer(archivo);
+        org.junit.jupiter.api.Assertions.assertEquals(g, leido.grabacion());
+        org.junit.jupiter.api.Assertions.assertEquals(autoclicker.modelo.TipoGrabacion.COMPLETA, leido.tipo());
+        org.junit.jupiter.api.Assertions.assertTrue(java.nio.file.Files.readString(archivo).contains("\"version\": 2"));
+
+        java.nio.file.Files.writeString(archivo, "{\"version\": 1, \"duracionMs\": 10, \"eventos\": []}");
+        org.junit.jupiter.api.Assertions.assertNull(GrabacionRepository.leer(archivo).tipo());
+    }
 }
