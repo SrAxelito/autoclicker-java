@@ -4,13 +4,13 @@
 
 ### Automatización de escritorio multiplataforma de alta precisión para clics, mouse y teclado
 
-[![Versión](https://img.shields.io/badge/versión-v2.2.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
+[![Versión](https://img.shields.io/badge/versión-v2.3.0-0969da?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![GUI](https://img.shields.io/badge/GUI-Swing%20%2F%20AWT-5382a1?style=flat-square&logo=java&logoColor=white)](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html)
 [![JNativeHook](https://img.shields.io/badge/JNativeHook-2.2.2-2ea44f?style=flat-square)](https://github.com/kwhat/jnativehook)
 [![Modo AFK](https://img.shields.io/badge/modo-AFK-8957e5?style=flat-square)](#-guía-para-juegos-afk)
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](https://github.com/SrAxelito/autoclicker-java/releases/latest)
-[![Pruebas](https://img.shields.io/badge/pruebas-320%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
+[![Pruebas](https://img.shields.io/badge/pruebas-325%20pasadas-success?style=flat-square&logo=junit5&logoColor=white)](https://github.com/SrAxelito/autoclicker-java/actions)
 [![Build](https://img.shields.io/github/actions/workflow/status/SrAxelito/autoclicker-java/compilar.yml?branch=main&style=flat-square&label=build)](https://github.com/SrAxelito/autoclicker-java/actions/workflows/compilar.yml)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green?style=flat-square)](LICENSE)
 
@@ -87,12 +87,12 @@ La ventana tiene una **barra lateral** con siete secciones en tres grupos y **Op
 | :--- | :--- | :---: |
 | **Autoclicker** | Clics continuos (simple, doble o **mantener presionado**) donde esté el cursor o en **hasta 20 puntos fijos** en rotación. Intervalo desde 10 ms (100 clics por segundo), en ms, s o min; espera inicial, repeticiones, límite de tiempo y **monitor activo**. | <kbd>F6</kbd> Iniciar / Detener |
 | **Autoteclado** | Una tecla o combinación (<kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>Shift</kbd>) en tres modos: **Pulsar** repetidamente, **Mantener** apretada (caminar, cargar) o **Alternar** hasta 10 teclas (A, D, A, D…). | <kbd>F6</kbd> Iniciar / Detener |
-| **Mouse** | Graba lo que haces con el mouse (movimientos, clics, rueda) y lo repite igual, a ×0.5, ×1, ×2 o ×4. Las grabaciones se pueden **editar** (quitar trozos, acortar pausas). | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
+| **Mouse** | Graba lo que haces con el mouse (movimientos, clics, rueda) y lo repite igual, a ×0.5, ×1, ×2 o ×4. Las grabaciones se pueden **editar** (quitar trozos, acortar pausas), **guardar con un clic** en tu carpeta de grabaciones y volver a **cargar desde las recientes**. | <kbd>F7</kbd> Grabar · <kbd>F8</kbd> Reproducir |
 | **Teclado** | Graba teclas, modificadores sostenidos y combinaciones, y los repite. | <kbd>F9</kbd> Grabar · <kbd>F10</kbd> Reproducir |
 | **Mouse + Teclado** | Graba ambos juntos para macros completas. | <kbd>F11</kbd> Grabar · <kbd>F12</kbd> Reproducir |
 | **Rutinas** | Secuencias armadas a mano: clic, doble clic, mantener clic, pulsar o mantener tecla, esperar, mover el mouse a un punto o relativo y **esperar un color** en pantalla. Se guardan solas con nombre. | <kbd>F6</kbd> Iniciar / Detener |
 | **Anti-AFK** | Un gesto pequeño cada cierto tiempo (mover cámara y volver, saltar, paso adelante y atrás u otra tecla) para que el juego no te saque. | <kbd>F6</kbd> Iniciar / Detener |
-| **Opciones** | Tema, color de acento, animaciones, parada de emergencia, modo AFK, variación de tiempos, programar, avisos, perfiles, bandeja, mini panel, sistema y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
+| **Opciones** | Tema, color de acento, animaciones, parada de emergencia, modo AFK, variación de tiempos, programar, avisos, perfiles, archivos (carpeta de grabaciones), bandeja, mini panel, sistema y ayuda. | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
 
 Con el teclado: <kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>8</kbd> cambia de sección, <kbd>Ctrl</kbd> + <kbd>B</kbd> pliega la barra y las flechas la recorren cuando tiene el foco.
 
@@ -130,6 +130,12 @@ Tema **oscuro** ("Medianoche"), **claro** ("Porcelana") o el del **sistema**, y 
 **7. Vigilar sin la ventana.** Al minimizar con algo en marcha aparece el **mini panel flotante** con el estado y *Detener*. Y si algo se descontrola, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> lo para todo.
 
 > ⚠️ Algunos juegos en línea prohíben automatizar en sus términos de uso. Revisa las reglas del juego antes de usarlo.
+
+### ✨ Novedades de la v2.3
+
+- **Ventana nativa** de Windows para abrir y guardar.
+- **Carpeta de grabaciones** propia, **Guardar** con un clic y nombres con la fecha.
+- **Recientes** al cargar y **aviso antes de sobrescribir**.
 
 ### ✨ Novedades de la v2.2
 
@@ -264,6 +270,7 @@ src/autoclicker/
 │   ├── PreferenciasRepository.java          # Ajustes vía java.util.prefs (y exportar/reemplazar para perfiles)
 │   ├── GrabacionRepository.java             # Grabaciones en JSON
 │   ├── UltimaGrabacionRepository.java       # La última grabación de cada pestaña
+│   ├── ArchivosGrabacion.java               # Carpeta, nombres sugeridos y grabaciones recientes
 │   ├── RutinaRepository.java                # Rutinas en archivos .rutina
 │   └── PerfilRepository.java                # Perfiles en archivos .perfil
 ├── servicio/                                # Motores en segundo plano (sin Swing)
@@ -288,6 +295,7 @@ src/autoclicker/
     ├── GestorPerfiles.java · PlantillasPerfiles.java · PlantillasRutinas.java
     ├── Programador.java · CuentaRegresiva.java · Avisos.java · AjustesSistema.java
     ├── EditorGrabacion.java                 # Editor de grabaciones
+    ├── Archivos.java                        # Ventanas nativas de abrir/guardar y carpetas
     ├── AjustesAfk.java · AtajoConfigurable.java · IconoBandeja.java
     ├── tema/                                # Temas claro/oscuro, Acento (9 colores) y fuente Inter
     └── componentes/                         # BarraLateral, Animacion, Nota, SelectorAcento, BotonModerno…
@@ -314,10 +322,10 @@ El proyecto cuenta con una exhaustiva suite de pruebas unitarias y de integraci�
 | :--- | :--- | :---: | :--- |
 | `autoclicker` | `InstanciaUnica`, `RegistroErrores`, `Reinicio` | 6 | Una sola copia abierta, informe para soporte y comando de reinicio. |
 | `autoclicker.modelo` | `Atajo`, `ConfiguracionClics`, `ConfiguracionTecleo`, `EdicionGrabacion`, `Horario`, `Rutina`… | 64 | Inmutabilidad, intervalos seguros (≥10 ms, ≥20 ms con doble clic), modos del autoteclado y descripción de los pasos. |
-| `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository`, `RutinaRepository`, `PerfilRepository` | 71 | JSON de grabaciones, rutinas y perfiles de ida y vuelta, archivos dañados y ajustes que no viajan. |
+| `autoclicker.persistencia` | `PreferenciasRepository`, `GrabacionRepository`, `ArchivosGrabacion`, `RutinaRepository`, `PerfilRepository` | 76 | JSON de grabaciones, rutinas y perfiles de ida y vuelta, archivos dañados y ajustes que no viajan. |
 | `autoclicker.servicio` | `AtajoService`, `ClickerService`, `RutinaService`, `Variacion`, `Discord`, `Actualizaciones`, pausas AFK… | 121 | Sesiones completas con controles simulados, teclas nunca atrapadas, pausas al usar el PC y con el juego al frente. |
 | `autoclicker.ui` | `BarraLateral`, `LayoutPila`, diseño angosto, `Acento` (contraste), `Animacion`, `Programador`… | 58 | Navegación con teclado, disposición, plantillas válidas y textos. |
-| **Total Suite** | **Proyecto Completo** | **320 tests** | **Validación integral sin fallos ni regresiones.** |
+| **Total Suite** | **Proyecto Completo** | **325 tests** | **Validación integral sin fallos ni regresiones.** |
 
 ### Aislamiento Absoluto de Pruebas:
 - **Ejecución Headless (`-Djava.awt.headless=true`):** Las pruebas no instancian ventanas visibles en la pantalla ni toman el control del cursor físico del desarrollador, lo que permite ejecutarlas de forma segura y desatendida en cualquier entorno de Integración Continua (GitHub Actions).

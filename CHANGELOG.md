@@ -3,6 +3,30 @@
 Todas las versiones de AutoClicker Java, de la más nueva a la más vieja.
 Las descargas están en [Releases](https://github.com/SrAxelito/autoclicker-java/releases).
 
+## Planeado para v3.0.0
+- Extensión propia para las grabaciones (`.acgrab`), registrada por el
+  instalador: con doble clic se abre AutoClicker con la grabación cargada.
+  Los `.json` se seguirán cargando.
+
+## v2.3.0 — Guardar sin vueltas
+
+### Nuevo
+- **Ventana nativa** para abrir y guardar (en Windows, la del Explorador, con
+  búsqueda y accesos rápidos) en lugar del selector antiguo.
+- **Carpeta de grabaciones** en Opciones > Archivos (por defecto
+  `Documentos\AutoClicker\Grabaciones`), con *Cambiar…*, *Abrir carpeta* y
+  *Restablecer*.
+- **Guardar** va directo a esa carpeta con un nombre útil, como
+  `Mouse y teclado 2026-12-03 22.03.json`; **Guardar como…** abre la ventana.
+- **Recientes**: *Cargar* muestra las últimas 10 grabaciones que sirven en la
+  pestaña, con duración y fecha.
+- **Aviso al sobrescribir**: *Reemplazar*, *Guardar como copia* o *Cancelar*.
+
+### Cambiado
+- La última carpeta se recuerda por tipo (grabaciones y perfiles), y se
+  puede elegir si *Guardar como…* abre ahí o en la carpeta de grabaciones.
+- Exportar e importar perfiles también usa la ventana nativa.
+
 ## v2.2.0 — Diseño nuevo
 
 ### Nuevo
