@@ -100,6 +100,9 @@ final class PanelOpciones extends JPanel {
         PanelTarjeta tarjetaAvisos = Diseno.tarjeta("Avisos", controlesAvisos,
                 "Cuando algo termina solo (repeticiones o límite de tiempo) o pasa algo programado");
 
+        PanelTarjeta tarjetaArchivos = Diseno.tarjeta("Archivos", controlesArchivos(preferencias),
+                "Guardar (en las pestañas de grabación) va directo aquí; Guardar como… abre la ventana del sistema");
+
         PanelTarjeta tarjetaPerfiles = Diseno.tarjeta("Perfiles", perfiles.botones(),
                 "Guarda los ajustes por juego, o empieza con una plantilla");
 
@@ -142,12 +145,62 @@ final class PanelOpciones extends JPanel {
         agregar(raiz, tarjetaProgramar, fila++, 12);
         agregar(raiz, tarjetaAvisos, fila++, 12);
         agregar(raiz, tarjetaPerfiles, fila++, 12);
+        agregar(raiz, tarjetaArchivos, fila++, 12);
         if (tarjetaBandeja != null) agregar(raiz, tarjetaBandeja, fila++, 12);
         agregar(raiz, tarjetaMini, fila++, 12);
         agregar(raiz, tarjetaSistema, fila++, 12);
         agregar(raiz, tarjetaSoporte, fila, 12);
 
         add(new PanelDesplazable(raiz), BorderLayout.CENTER);
+    }
+
+    /** Carpeta de grabaciones (Cambiar…, Abrir, Restablecer) y dónde abre Guardar como…. */
+    private JComponent controlesArchivos(PreferenciasRepository preferencias) {
+        autoclicker.ui.componentes.Nota ruta = new autoclicker.ui.componentes.Nota(
+                "Carpeta de grabaciones: " + Archivos.carpetaGrabaciones(preferencias));
+        BotonModerno cambiar = new BotonModerno("Cambiar…", BotonModerno.Variante.SECUNDARIO);
+        BotonModerno abrir = new BotonModerno("Abrir carpeta", BotonModerno.Variante.SECUNDARIO);
+        BotonModerno restablecer = new BotonModerno("Restablecer", BotonModerno.Variante.SECUNDARIO);
+        Runnable mostrar = () -> {
+            ruta.setText("Carpeta de grabaciones: " + Archivos.carpetaGrabaciones(preferencias));
+            restablecer.setEnabled(preferencias.cargarCarpetaGrabaciones().isPresent());
+            ruta.revalidate();
+        };
+        cambiar.addActionListener(e -> Archivos.elegirCarpeta(this, "Carpeta de grabaciones",
+                Archivos.carpetaGrabaciones(preferencias)).ifPresent(c -> {
+                    preferencias.guardarCarpetaGrabaciones(c.toString());
+                    mostrar.run();
+                }));
+        abrir.addActionListener(e -> Archivos.mostrarEnExplorador(this, Archivos.carpetaGrabaciones(preferencias)));
+        restablecer.addActionListener(e -> {
+            preferencias.guardarCarpetaGrabaciones(null);
+            mostrar.run();
+        });
+        restablecer.setToolTipText("Volver a Documentos/AutoClicker/Grabaciones");
+        mostrar.run();
+
+        JPanel botones = new JPanel(new java.awt.GridLayout(1, 3, 8, 0));
+        botones.setOpaque(false);
+        botones.add(cambiar);
+        botones.add(abrir);
+        botones.add(restablecer);
+
+        ControlSegmentado<Boolean> abreEn = new ControlSegmentado<>(new Boolean[]{true, false},
+                new String[]{"Última carpeta usada", "Carpeta de grabaciones"});
+        abreEn.setSeleccion(preferencias.cargarBooleano(Archivos.ABRIR_EN_ULTIMA, true));
+        abreEn.alCambiar(v -> preferencias.guardarBooleano(Archivos.ABRIR_EN_ULTIMA, v));
+        JPanel filaAbre = new JPanel(new BorderLayout(0, 6));
+        filaAbre.setOpaque(false);
+        filaAbre.add(new autoclicker.ui.componentes.Nota("Guardar como… y Buscar otro archivo… abren en:"),
+                BorderLayout.NORTH);
+        filaAbre.add(abreEn, BorderLayout.CENTER);
+
+        JPanel p = new JPanel(new LayoutPila());
+        p.setOpaque(false);
+        p.add(ruta, new LayoutPila.Lugar(0, 0));
+        p.add(botones, new LayoutPila.Lugar(8, 0));
+        p.add(filaAbre, new LayoutPila.Lugar(14, 0));
+        return p;
     }
 
     static final String CLAVE_ACENTO = "acento";
