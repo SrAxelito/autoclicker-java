@@ -7,16 +7,13 @@ import autoclicker.persistencia.PreferenciasRepository;
 import autoclicker.ui.componentes.BotonModerno;
 
 import javax.swing.JComponent;
-import javax.swing.JFileChooser;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.Component;
 import java.awt.GridLayout;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -168,13 +165,10 @@ final class GestorPerfiles {
         String sugerido = repositorio.listar().stream().findFirst().orElse("Mi perfil");
         String nombre = pedirNombre("Nombre del perfil a exportar (se exportan los ajustes de ahora):", sugerido);
         if (nombre == null) return;
-        JFileChooser elegir = selector();
-        elegir.setSelectedFile(new File(nombre + PerfilRepository.EXTENSION));
-        if (elegir.showSaveDialog(duenio) != JFileChooser.APPROVE_OPTION) return;
-        Path destino = elegir.getSelectedFile().toPath();
-        if (!destino.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(PerfilRepository.EXTENSION)) {
-            destino = destino.resolveSibling(destino.getFileName() + PerfilRepository.EXTENSION);
-        }
+        Optional<Path> elegido = Archivos.guardar(duenio, "Exportar perfil", preferencias, "perfiles",
+                Archivos.documentos(), nombre + PerfilRepository.EXTENSION, PerfilRepository.EXTENSION);
+        if (elegido.isEmpty()) return;
+        Path destino = elegido.get();
         ventana.detenerYGuardar();
         try {
             PerfilRepository.exportar(new Perfil(nombre, preferencias.exportar()), destino);
@@ -185,11 +179,12 @@ final class GestorPerfiles {
     }
 
     private void importar() {
-        JFileChooser elegir = selector();
-        if (elegir.showOpenDialog(duenio) != JFileChooser.APPROVE_OPTION) return;
+        Optional<Path> elegido = Archivos.abrir(duenio, "Importar perfil", preferencias, "perfiles",
+                Archivos.documentos(), PerfilRepository.EXTENSION);
+        if (elegido.isEmpty()) return;
         Perfil perfil;
         try {
-            perfil = PerfilRepository.importar(elegir.getSelectedFile().toPath());
+            perfil = PerfilRepository.importar(elegido.get());
         } catch (IOException e) {
             error("No se pudo importar", e);
             return;
@@ -208,12 +203,6 @@ final class GestorPerfiles {
     }
 
     // ---- Diálogos ----
-
-    private JFileChooser selector() {
-        JFileChooser elegir = new JFileChooser(preferencias.cargarUltimaCarpeta().map(File::new).orElse(null));
-        elegir.setFileFilter(new FileNameExtensionFilter("Perfiles de AutoClicker (*.perfil)", "perfil"));
-        return elegir;
-    }
 
     private String pedirNombre(String mensaje, String inicial) {
         Object r = JOptionPane.showInputDialog(duenio, mensaje, "Perfil", JOptionPane.PLAIN_MESSAGE, null, null, inicial);

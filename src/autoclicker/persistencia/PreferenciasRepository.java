@@ -28,6 +28,7 @@ public class PreferenciasRepository {
     private static final String TEMA = "tema";
     private static final String MINIMIZAR_A_BANDEJA = "minimizarABandeja";
     private static final String ULTIMA_CARPETA = "archivos.ultimaCarpeta";
+    private static final String CARPETA_GRABACIONES = "archivos.carpetaGrabaciones";
 
     private static final String CLICS_INTERVALO = "clics.intervaloMs";
     private static final String CLICS_MAXIMO    = "clics.maxClics";
@@ -171,7 +172,8 @@ public class PreferenciasRepository {
     }
 
     /** Claves que dependen de este PC y no viajan en un perfil. */
-    private static final Set<String> SOLO_DE_ESTE_PC = Set.of(ULTIMA_CARPETA);
+    private static final Set<String> SOLO_DE_ESTE_PC = Set.of(ULTIMA_CARPETA, ULTIMA_CARPETA + ".grabaciones",
+            ULTIMA_CARPETA + ".perfiles", CARPETA_GRABACIONES);
 
     /** Todos los ajustes, como texto, para guardarlos en un perfil (sin lo que es solo de este PC). */
     public Properties exportar() {
@@ -426,19 +428,39 @@ public class PreferenciasRepository {
         guardar();
     }
 
-    /**
-     * Carga las repeticiones de una pestaña de grabación.
-     * @param clave           con la que se guardaron, por ejemplo "repeticiones.mouse"
-     * @param predeterminadas valor que se devuelve si no hay nada guardado o no es válido
-     */
     /** Carpeta donde se guardó o se cargó la última grabación, para abrir ahí el diálogo. */
     public Optional<String> cargarUltimaCarpeta() {
-        return Optional.ofNullable(prefs.get(ULTIMA_CARPETA, null));
+        return cargarUltimaCarpeta("grabaciones");
     }
 
     public void guardarUltimaCarpeta(String carpeta) {
+        guardarUltimaCarpeta("grabaciones", carpeta);
+    }
+
+    /**
+     * La última carpeta usada para un tipo de archivo ("grabaciones", "perfiles"…).
+     * Las grabaciones usan además la clave de versiones anteriores.
+     */
+    public Optional<String> cargarUltimaCarpeta(String tipo) {
+        String c = prefs.get(ULTIMA_CARPETA + "." + tipo, null);
+        if (c == null && tipo.equals("grabaciones")) c = prefs.get(ULTIMA_CARPETA, null);
+        return Optional.ofNullable(c).filter(x -> !x.isBlank());
+    }
+
+    public void guardarUltimaCarpeta(String tipo, String carpeta) {
         if (carpeta == null || carpeta.isBlank()) return;
-        prefs.put(ULTIMA_CARPETA, carpeta);
+        prefs.put(ULTIMA_CARPETA + "." + tipo, carpeta);
+        guardar();
+    }
+
+    /** La carpeta de grabaciones elegida en Opciones; vacío = la predeterminada. */
+    public Optional<String> cargarCarpetaGrabaciones() {
+        return Optional.ofNullable(prefs.get(CARPETA_GRABACIONES, null)).filter(x -> !x.isBlank());
+    }
+
+    public void guardarCarpetaGrabaciones(String carpeta) {
+        if (carpeta == null || carpeta.isBlank()) prefs.remove(CARPETA_GRABACIONES);
+        else prefs.put(CARPETA_GRABACIONES, carpeta);
         guardar();
     }
 
